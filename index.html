@@ -470,7 +470,7 @@ const dnum = s => { const [y,m,d] = s.split('-').map(Number); return Date.UTC(y,
 const daysBetween = (a,b) => dnum(b) - dnum(a);
 const MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const prettyDate = s => { if(!s) return ''; const [y,m,d] = s.split('-').map(Number); return `${d} ${MONTHS[m-1]} ${y}`; };
-const shortMonth = s => { const [,m,d] = s.split('-').map(Number); return `${d} ${MONTHS[m-1].slice(0,3)}`; };
+const shortMonth = s => { const [,m,d] = s.split('-').map(Number); return `${d} ${MONTHS[m-1]}`; };
 const ago = s => { const n = daysBetween(s, today()); return n===0?'النهارده':n===1?'امبارح':n<0?`بعد ${-n} يوم`:n<=10?`من ${n} أيام`:`من ${n} يوم`; };
 const esc = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const inv = id => DB.investors.find(i => i.id === id);
@@ -832,7 +832,7 @@ function viewHome(){
     <button onclick="newDebt('collect')"><span class="ic">${ic('cash')}</span>تحصيل</button></div>`;
   const pct = Math.max(0, Math.min(100, 100 - left/30*100));
   h += `<div class="grid2 st" style="--i:${i++}">
-    <div class="tile countdown"><div class="ring" style="--p:${pct}"><span>${left}</span></div><div><small>يوم على الجرد</small><b style="font-size:13px">${shortMonth(nj)}</b></div></div>
+    <div class="tile countdown"><div class="ring" style="--p:${pct}"><span>${left||'✓'}</span></div><div>${left===0?'<b style="font-size:14px;white-space:nowrap">النهارده الجرد</b><small>'+shortMonth(nj)+'</small>':`<small>${left===1?'فاضل يوم على الجرد':'يوم فاضل على الجرد'}</small><b style="font-size:13px">${shortMonth(nj)}</b>`}</div></div>
     <div class="tile" onclick="${totalDue>0?'payAllSheet()':''}" style="cursor:pointer"><small>أرباح لسه ما اتصرفتش</small><b class="${totalDue>0?'amber':''}">${M(totalDue)}</b></div></div>`;
   h += profitCard(i++);
   if(lc) h += `<div class="card st" style="--i:${i++}"><h2>⚖️ العجز <span class="muted" style="font-weight:500">حسب جرد ${shortMonth(lc.date)}</span></h2>${deficitBox(lc)}</div>`;

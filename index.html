@@ -168,6 +168,14 @@ body.priv .m{filter:blur(8px);transition:filter .3s}
 .td:first-of-type{border-top:0} .td b{font-size:14.5px} .td .muted{font-size:12.5px;line-height:1.6} .td .btn{margin:0;flex:none}
 .tdi{width:38px;height:38px;flex:none;border-radius:12px;display:grid;place-items:center;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
 .msgprev{background:#0b141a;border-radius:14px 14px 4px 14px;padding:12px 14px;line-height:1.8;font-size:14.5px;border:1px solid #1f2c33}
+.scen{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 10px;margin:0 -2px 6px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.scen::-webkit-scrollbar{display:none}
+.sc{position:relative;flex:0 0 152px;scroll-snap-align:start;text-align:right;background:var(--card2);border:1.5px solid var(--line);border-radius:18px;padding:12px;color:var(--ink);font:inherit;cursor:pointer;transition:transform .2s var(--spring),border-color .2s,background .2s}
+.sc:active{transform:scale(.96)} .sc.on{border-color:var(--lime);background:linear-gradient(160deg,rgba(198,242,78,.14),var(--card2) 70%);box-shadow:0 0 0 4px var(--lime-soft)}
+.sc small{display:block;color:var(--muted);font-size:12px;font-weight:700} .sc b{font-size:28px;font-weight:900;line-height:1.3}
+.sc .u{font-size:11px;color:var(--muted);margin-inline-start:4px} .sc .sl{display:flex;justify-content:space-between;font-size:12px;margin-top:4px;color:var(--muted)} .sc .sl span:last-child{color:var(--ink);font-weight:700}
+.sc .ss{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5} .sc .rec{position:absolute;top:-1px;left:10px;background:var(--lime);color:#0b0d10;font-size:10.5px;font-weight:900;padding:1px 8px;border-radius:0 0 8px 8px}
+.impact{background:var(--card2);border-radius:18px;padding:14px;margin-top:12px;animation:rIn .35s}
 .rtag{display:inline-flex;vertical-align:middle;color:var(--lime);opacity:.8}
 .rcpt{position:relative;background:var(--card2);border-radius:22px;padding:18px 18px 14px;overflow:hidden;animation:rIn .5s cubic-bezier(.2,.9,.3,1.2)}
 .rcpt::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:12px;background:radial-gradient(circle at 8px 12px,var(--card) 7px,transparent 7.5px) 0 0/16px 12px repeat-x}
@@ -549,7 +557,7 @@ function computeClosing(date, total, ov){
 
   let profit;
   if(ov.mode==='profit') profit = r2(ov.value);
-  else if(ov.mode==='ptk') profit = r2((+ov.value * avgTotal / 1000) / Math.max(0.0001, 1 - partPct) - carryIn);
+  else if(ov.mode==='ptk') profit = RND((+ov.value * avgTotal / 1000) / Math.max(0.0001, 1 - partPct) - carryIn);
   else profit = profitAuto;
   const effective = r2(profit + carryIn);
 
@@ -1374,14 +1382,14 @@ function viewJard(){
   });
   h += `<div class="totalbar"><span>إجمالي الجرد</span><b id="jTotal" class="m">${fmt(draftTotal())}</b></div>
     <div class="card">
-    ${opening?'':`<label class="l" style="margin-top:0">الربح</label>
+    ${opening?'':`<div id="jScen"></div><label class="l" style="margin-top:0">الربح</label>
       <div class="seg" id="ovSeg"><button data-v="auto">تلقائي من الجرد</button><button data-v="profit">صافي الربح</button><button data-v="ptk">ربح الألف</button></div>
       <div id="ovWrap" style="${draft.ov.mode==='auto'?'display:none':''}"><input id="jOverride" class="amt" inputmode="decimal" value="${esc(draft.ov.value)}" placeholder="${draft.ov.mode==='ptk'?'ربح الألف جنيه، مثلاً 40':'صافي ربح الشهر'}"><div class="calc-out"></div>
         ${(+DB.settings.operatorPct||+DB.settings.ownerPct)?`<label class="check"><input type="checkbox" id="jPart" ${draft.ov.noPart?'':'checked'}> ${esc(DB.settings.operatorName)} و${esc(DB.settings.ownerName)} ياخدوا نسبتهم من الربح ده</label>`:''}</div>
       ${exclBox()}`}
     <label class="l">ملاحظة</label><input id="jNote" value="${esc(draft.note)}" placeholder="اختياري">
     <div id="jPrev"></div>
-    <button class="btn block" onclick="doClosing()">${ic('check','sm')} اعتماد الجرد</button>
+    <button class="btn block" id="jApprove" onclick="doClosing()">${ic('check','sm')} اعتماد الجرد</button>
     <button class="btn block ghost" onclick="ask('تمسح كل اللي كتبته في الجرد ده؟',{danger:true}).then(y=>{if(y){clearDraft();render()}})">مسح المسودة وابدأ من الأول</button></div>
     <div class="card"><h2>📚 الجرود اللي فاتت</h2><div class="list">`;
   if(!DB.closings.length) h += `<div class="empty"><span class="e">🧮</span>مفيش جرود لسه</div>`;
@@ -1433,6 +1441,67 @@ function updAll(){ SECTIONS.forEach(s=>{ const e = document.getElementById('st_'
 const currentOv = () => Object.assign(draft.ov.mode!=='auto' && String(draft.ov.value).trim()!=='' ? {mode:draft.ov.mode, value:num(draft.ov.value), noPart:!!draft.ov.noPart} : {mode:'auto'}, {excl:(draft.excl||[]).slice()});
 let prevT;
 function jardPreview(){ clearTimeout(prevT); prevT = setTimeout(_jardPreview, 120); }
+/* سيناريوهات مقترحة لربح الألف */
+function scenarios(date, total){
+  const lc = lastClosing(); if(!lc) return [];
+  const excl = (draft.excl||[]).slice(), noPart = !!draft.ov.noPart;
+  const real = computeClosing(date, total, {mode:'auto', excl});
+  const at = v => computeClosing(date, total, {mode:'ptk', value:v, excl, noPart});
+  const half = v => Math.max(0, Math.round(v*2)/2);
+  const out = [{k:'real', t:'الربح الحقيقي', s:'حسب الجرد بالظبط', c:real, mode:'auto'}];
+  const add = (k, t, sub, v) => { v = half(v); if(!isFinite(v) || out.some(o=>Math.abs(o.c.perThousand - v) < 0.25)) return; out.push({k, t, s:sub, c:at(v), mode:'ptk', v}); };
+  const prevD = lc.deficit||0;
+  if(prevD > 0.5){
+    const d0 = at(0).deficit, d1 = at(10).deficit, sl = (d1-d0)/10;
+    if(sl > 0){
+      const cover = (0 - d0)/sl, halfD = (prevD/2 - d0)/sl;
+      if(cover >= 0) add('cover', 'يقفل العجز كله', 'العجز يبقى صفر بعد الجرد', Math.floor(cover*2)/2);
+      if(halfD >= 0) add('half', 'يقلل العجز للنص', `العجز ينزل لـ ${fmt(prevD/2)} تقريباً`, Math.floor(halfD*2)/2);
+    }
+  }
+  const hist = DB.closings.filter(c=>!c.opening);
+  if(hist.length) add('last', 'زي الشهر اللي فات', `جرد ${shortMonth(hist[hist.length-1].date)}`, hist[hist.length-1].perThousand);
+  if(hist.length >= 2){ const h3 = hist.slice(-3); add('avg', `متوسط آخر ${h3.length} شهور`, 'عشان الربح يفضل ثابت', h3.reduce((s,c)=>s+c.perThousand,0)/h3.length); }
+  if(real.perThousand > 0) add('safe', 'احتياطي 80%', 'تسيب 20% من الربح في المحل', real.perThousand*0.8);
+  const rec = prevD > 0.5 ? (out.find(o=>o.k==='half') || out.find(o=>o.k==='cover')) : real.perThousand > 0 ? out[0] : (out.find(o=>o.k==='last') || out[0]);
+  if(rec) rec.rec = true;
+  return out;
+}
+function selScen(){
+  const ov = draft.ov; if(ov.mode==='auto') return 'auto'; if(ov.mode==='ptk' && String(ov.value).trim()!=='') return num(ov.value); return null;
+}
+function pickScen(mode, v){
+  draft.ov.mode = mode; draft.ov.value = mode==='ptk' ? String(v) : ''; saveDraft(); buzz(8);
+  const seg = document.getElementById('ovSeg'); if(seg) segInit('ovSeg', mode);
+  const w = document.getElementById('ovWrap'); if(w) w.style.display = mode==='auto'?'none':'';
+  const i = document.getElementById('jOverride'); if(i){ i.value = draft.ov.value; i.placeholder = 'ربح الألف جنيه، مثلاً 40'; }
+  jardPreview();
+}
+function scenHtml(list, prevD){
+  const sel = selScen();
+  return `<label class="l" style="margin-top:0">💡 سيناريوهات مقترحة <span class="muted" style="font-weight:500">دوس على واحد وشوف تأثيره</span></label><div class="scen">` + list.map(o => {
+    const on = o.mode==='auto' ? sel==='auto' : (typeof sel==='number' && Math.abs(sel - o.v) < 0.01);
+    const dd = r2(o.c.deficit - prevD);
+    return `<button type="button" class="sc ${on?'on':''}" onclick="pickScen('${o.mode}', ${o.mode==='auto'?0:o.v})">
+      ${o.rec?'<span class="rec">مقترح</span>':''}<small>${o.t}</small><b class="${o.c.perThousand<0?'neg':''}">${fmt(o.c.perThousand)}</b><span class="u">ج على الألف</span>
+      <div class="sl"><span>للمستثمرين</span><span>${fmt(o.c.pool)}</span></div>
+      <div class="sl"><span>العجز</span><span class="${o.c.deficit>0.5?'neg':'pos'}">${fmt(Math.max(0,o.c.deficit))}${Math.abs(dd)>0.5?` ${dd>0?'▲':'▼'}`:''}</span></div>
+      <div class="ss">${o.s}</div></button>`; }).join('') + `</div>`;
+}
+function impactHtml(c, real){
+  const S = DB.settings, prevD = c.prevDeficit||0, dd = r2(c.deficit - prevD), extra = r2(c.pool - real.pool);
+  const verdict = c.perThousand <= real.perThousand + 0.01
+    ? (c.deficit > 0.5 && dd < -0.5 ? `<div class="okb">✅ آمن: بتوزع أقل من الحقيقي والعجز بيقل ${M(-dd)}</div>` : `<div class="okb">✅ آمن: الربح اللي هيتوزع مش أكتر من الحقيقي</div>`)
+    : `<div class="warnb">⚠️ هتوزع ${M(c.profit - real.profit)} أكتر من الربح الحقيقي، والعجز هيزيد ${M(Math.max(0,dd))}</div>`;
+  return `<div class="impact"><h3 style="margin-top:0">🎯 تأثير اختيارك</h3>
+    <div class="grid2"><div class="tile"><small>ربح الألف</small><b>${fmt(c.perThousand)}</b><div class="muted">الحقيقي ${fmt(real.perThousand)}</div></div>
+      <div class="tile"><small>كل 10,000 ج بياخد</small><b>${fmt(c.perThousand*10)}</b><div class="muted">ج الشهر ده</div></div></div>
+    <div class="sumline"><span>إجمالي للمستثمرين</span><b>${M(c.pool)}${Math.abs(extra)>0.5?` <span class="${extra>0?'neg':'pos'}" style="font-size:12px">${extra>0?'أكتر':'أقل'} ${fmt(Math.abs(extra))} من الحقيقي</span>`:''}</b></div>
+    <div class="sumline"><span>نصيب ${esc(S.operatorName)}</span><b>${M(c.operatorShare)}</b></div>
+    <div class="sumline"><span>نصيب ${esc(S.ownerName)}</span><b>${M(c.ownerShare)}</b></div>
+    <div class="sumline"><span>العجز</span><b>${M(Math.max(0,prevD))} ← <span class="${c.deficit>0.5?'neg':'pos'}">${M(Math.max(0,c.deficit))}</span></b></div>
+    ${verdict}</div>`;
+}
 function _jardPreview(){
   const el = document.getElementById('jPrev'); if(!el) return;
   const total = draftTotal(), date = draft.date, lc = lastClosing();
@@ -1440,7 +1509,10 @@ function _jardPreview(){
   if(lc && date <= lc.date){ el.innerHTML = `<div class="warnb">تاريخ الجرد لازم يكون بعد آخر جرد (${prettyDate(lc.date)}).</div>`; return; }
   const ov = currentOv(), c = computeClosing(date, total, ov);
   if(c.opening){ el.innerHTML = `<h3>المعاينة</h3>` + deficitBox(c); return; }
-  el.innerHTML = (c.profitAuto<0 && ov.mode==='auto' ? `<div class="warnb">📉 الشهر ده خسران ${M(-c.profitAuto)}. لو عايز تطلع ربح للناس مؤقتاً، اختار "ربح الألف" فوق واكتب الرقم. الفرق هيتسجل عجز، وبيقل لوحده لما الربح يرجع وتطلع ربح أقل من الحقيقي.</div>` : '')
+  const real = computeClosing(date, total, {mode:'auto', excl:ov.excl});
+  const sc = document.getElementById('jScen'); if(sc) sc.innerHTML = scenHtml(scenarios(date, total), lc.deficit||0);
+  const ab = document.getElementById('jApprove'); if(ab) ab.innerHTML = `${ic('check','sm')} اعتمد بربح ألف ${fmt(c.perThousand)} ج ونفّذ`;
+  el.innerHTML = impactHtml(c, real) + (c.profitAuto<0 && ov.mode==='auto' ? `<div class="warnb">📉 الشهر ده خسران ${M(-c.profitAuto)}. لو عايز تطلع ربح للناس مؤقتاً، اختار "ربح الألف" فوق واكتب الرقم. الفرق هيتسجل عجز، وبيقل لوحده لما الربح يرجع وتطلع ربح أقل من الحقيقي.</div>` : '')
     + closingHtml(c, true, ov.mode==='auto' ? null : computeClosing(date, total, {mode:'auto', excl:ov.excl}));
 }
 function closingHtml(c, preview, real){
@@ -1498,7 +1570,12 @@ function successSheet(c){
   openDlg('اتعمد الجرد 🎉', `<div class="done"><svg viewBox="0 0 90 90"><circle cx="45" cy="45" r="38"/><path d="M28 46l12 12 22-26"/></svg>
       <div class="big" style="margin-top:6px">${c.opening?'الجرد الافتتاحي اتسجل':'ربح الألف '+fmt(c.perThousand)+' ج'}</div>
       <div class="muted">${prettyDate(c.date)} • إجمالي ${M(c.total)}</div></div>
-    ${c.opening?deficitBox(c):`<div class="grid2" style="margin-top:14px"><div class="tile"><small>صافي الربح</small><b class="${c.profit<0?'neg':'pos'}">${M(c.profit)}</b></div><div class="tile"><small>للمستثمرين</small><b>${M(c.pool)}</b></div></div>`}
+    ${c.opening?deficitBox(c):`<div class="grid2" style="margin-top:14px"><div class="tile"><small>الربح اللي اتوزع</small><b class="${c.profit<0?'neg':'pos'}">${M(c.profit)}</b></div><div class="tile"><small>للمستثمرين</small><b>${M(c.pool)}</b></div></div>`}
+    ${c.opening?'':(()=>{ const re = c.rows.filter(r=>r.profit>0&&r.mode==='reinvest'), ca = c.rows.filter(r=>r.profit>0&&r.mode==='cash'), lo = c.rows.filter(r=>r.profit<0), ex = c.rows.filter(r=>r.excluded);
+      const L = (t, n, v) => `<div class="sumline"><span>${ic('check','sm')} ${t}</span><b>${n?n+' • ':''}${v}</b></div>`;
+      return `<h3>✅ اللي اتنفذ</h3>` + (re.length?L('اتضاف لرأس المال', re.length+' مستثمر', M(re.reduce((s,r)=>s+r.profit,0))):'') + (ca.length?L('مستحق كاش', ca.length+' مستثمر', M(ca.reduce((s,r)=>s+r.profit,0))):'')
+        + (lo.length?L('اتخصم خسارة', lo.length+' مستثمر', M(-lo.reduce((s,r)=>s+r.profit,0))):'') + (ex.length?L('مش داخلين في الربح', '', ex.map(r=>esc(r.name)).join('، ')):'')
+        + L('نصيب '+esc(DB.settings.operatorName), '', M(c.operatorShare)) + L('نصيب '+esc(DB.settings.ownerName), '', M(c.ownerShare)); })()}
     <div class="menu">
       ${wa.length?`<div class="mi" onclick="waQueue('${c.id}')"><span class="ic" style="background:rgba(37,211,102,.14);color:#25d366">${ic('send')}</span><div class="grow"><b>ابعت لكل واحد ربحه</b><small>${wa.length} مستثمر على الواتساب، واحد ورا التاني</small></div>${ic('go','sm')}</div>`:''}
       ${cashDue?`<div class="mi" onclick="payAllSheet()"><span class="ic a">${ic('cash')}</span><div class="grow"><b>صرف الأرباح الكاش</b><small>${cashDue} مستثمر بيقبض كاش</small></div>${ic('go','sm')}</div>`:''}

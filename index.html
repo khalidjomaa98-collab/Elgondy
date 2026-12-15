@@ -163,6 +163,20 @@ body.priv .m{filter:blur(8px);transition:filter .3s}
 .tl{position:relative;padding-inline-start:18px}
 .tl::before{content:"";position:absolute;right:5px;top:8px;bottom:8px;width:2px;background:var(--line)}
 .tl .ev{position:relative;padding:6px 0}
+.rtag{display:inline-flex;vertical-align:middle;color:var(--lime);opacity:.8}
+.rcpt{position:relative;background:var(--card2);border-radius:22px;padding:18px 18px 14px;overflow:hidden;animation:rIn .5s cubic-bezier(.2,.9,.3,1.2)}
+.rcpt::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:12px;background:radial-gradient(circle at 8px 12px,var(--card) 7px,transparent 7.5px) 0 0/16px 12px repeat-x}
+.rcpt .rh{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.rcpt .rh img{width:42px;height:42px;border-radius:12px}
+.rcpt .rno{margin-inline-start:auto;text-align:left;font-size:12px;color:var(--muted)}
+.rcpt .ramt{background:var(--lime);color:#0b0d10;border-radius:18px;padding:14px 16px;margin:6px 0 12px}
+.rcpt .ramt.out{background:#ff6b6b;color:#1a0b0b}
+.rcpt .ramt small{display:block;font-weight:700;opacity:.65}
+.rcpt .ramt b{font-size:34px;font-weight:900;letter-spacing:-.5px}
+.rcpt .rl{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed rgba(255,255,255,.08);font-size:14px}
+.rcpt .rl:last-child{border:0} .rcpt .rl span{color:var(--muted)} .rcpt .rl b{white-space:nowrap}
+.rcpt .stamp{position:absolute;left:18px;top:112px;transform:rotate(-14deg);border:2px solid var(--lime);color:var(--lime);border-radius:10px;padding:2px 10px;font-weight:900;font-size:13px;opacity:.75}
+@keyframes rIn{from{opacity:0;transform:translateY(18px) scale(.96)}}
 .tl .ev::before{content:"";position:absolute;right:-17px;top:14px;width:10px;height:10px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 3px var(--card)}
 .tl .ev.r::before{background:var(--neg)} .tl .ev.a::before{background:var(--amber)}
 .seg{display:flex;background:var(--field);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px;margin-bottom:10px;position:relative}
@@ -329,6 +343,7 @@ const IC = {
   phone:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>',
   down:'<path d="M12 4v14M6 12l6 6 6-6"/>', up:'<path d="M12 20V6M6 12l6-6 6 6"/>',
   cash:'<rect x="2" y="6" width="20" height="12" rx="3"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
+  receipt:'<path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
   image:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
   copy:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
   contact:'<circle cx="10" cy="8" r="4"/><path d="M3 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M19 8v6M16 11h6"/>',
@@ -374,7 +389,11 @@ function load(src){
   DB.jardTemplate = DB.jardTemplate || {};
   let n = Math.max(0, ...DB.investors.map(i=>i.no||0));
   DB.investors.forEach(i => { if(!i.no) i.no = ++n; });
+  let rn = Math.max(0, ...DB.txs.map(t=>t.rno||0));
+  DB.txs.filter(t=>RCPT[t.type] && !t.rno).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.id<b.id?-1:1)).forEach(t => t.rno = ++rn);
 }
+const RCPT = {deposit:'إيصال إيداع', withdraw:'إيصال سحب', profit_paid:'إيصال صرف ربح', partner_paid:'إيصال صرف نصيب'};
+const nextRno = () => Math.max(0, ...DB.txs.map(t=>t.rno||0)) + 1;
 let snapTimer;
 function save(){
   localStorage.setItem(KEY, JSON.stringify(DB));
@@ -696,13 +715,14 @@ function step(done, t, s, onclick){
     <div class="grow"><b style="${done?'text-decoration:line-through;color:var(--muted)':''}">${t}</b><div class="muted">${s}</div></div>${ic('go','sm')}</div>`;
 }
 function allEvents(){
-  const ev = DB.txs.filter(t=>!t.genBy).map(t=>({date:t.date, at:t.id, t:TX[t.type].t, who:t.investorId?invName(inv(t.investorId)):(t.party==='operator'?DB.settings.operatorName:t.party==='owner'?DB.settings.ownerName:''), amount:t.amount, k:TX[t.type].cap<0||TX[t.type].cash<0?'r':'', id:t.id, kind:'tx', locked:!!t.closingId}));
+  const ev = DB.txs.filter(t=>!t.genBy).map(t=>({date:t.date, at:t.id, t:TX[t.type].t, who:t.investorId?invName(inv(t.investorId)):(t.party==='operator'?DB.settings.operatorName:t.party==='owner'?DB.settings.ownerName:''), amount:t.amount, k:TX[t.type].cap<0||TX[t.type].cash<0?'r':'', id:t.id, kind:'tx', rc:!!RCPT[t.type], locked:!!t.closingId}));
   DB.debtTx.forEach(t=>ev.push({date:t.date, at:t.id, t:t.type==='lend'?'دين جديد':'تحصيل دين', who:(debtor(t.debtorId)||{}).name, amount:t.amount, k:t.type==='lend'?'a':'', id:t.id, kind:'debt'}));
   DB.closings.forEach(c=>ev.push({date:c.date, at:c.id, t:c.opening?'الجرد الافتتاحي':'جرد', who:c.opening?'':'ربح الألف '+fmt(c.perThousand), amount:c.total, k:'', kind:'closing', id:c.id}));
   return ev.sort((a,b)=> a.date<b.date?1:a.date>b.date?-1:(a.at<b.at?1:-1));
 }
 function evHtml(e){
-  return `<div class="ev ${e.k}" ${e.kind==='closing'?`onclick="showClosing('${e.id}')" style="cursor:pointer"`:''}><div style="display:flex;justify-content:space-between;gap:8px"><div><b style="font-size:14px">${e.t}</b> ${e.who?`<span class="muted">— ${esc(e.who)}</span>`:''}<div class="muted">${ago(e.date)}</div></div><b class="${e.k==='r'?'neg':''}" style="white-space:nowrap">${M(e.amount)}</b></div></div>`;
+  const click = e.kind==='closing' ? `showClosing('${e.id}')` : e.kind==='tx' && e.rc ? `showReceipt('${e.id}')` : '';
+  return `<div class="ev ${e.k}" ${click?`onclick="${click}" style="cursor:pointer"`:''}><div style="display:flex;justify-content:space-between;gap:8px"><div><b style="font-size:14px">${e.t}</b> ${e.who?`<span class="muted">— ${esc(e.who)}</span>`:''}<div class="muted">${ago(e.date)}</div></div><b class="${e.k==='r'?'neg':''}" style="white-space:nowrap">${M(e.amount)}</b></div></div>`;
 }
 function chart(points){
   const max = Math.max(1, ...points.map(p=>Math.abs(p.v)));
@@ -811,7 +831,8 @@ function showInvestor(id){
   if(prof.length > 1) h += `<h3>أرباحه كل جرد</h3>` + chart(prof.slice(-8).map(o=>({x:shortMonth(o.c.date), v:o.r.profit, tip:`${prettyDate(o.c.date)}: ${money(o.r.profit)}`})));
   h += `<h3>كشف الحساب</h3><table><tr><th>التاريخ</th><th>البيان</th><th class="n">المبلغ</th><th></th></tr>`;
   investorStatement(id).reverse().forEach(r => {
-    h += `<tr><td class="muted" style="white-space:nowrap">${shortMonth(r.date)}<br>${r.date.slice(0,4)}</td><td>${r.t}${r.note?`<div class="muted">${esc(r.note)}</div>`:''}</td><td class="n ${r.closing?(r.amount>=0?'pos':'neg'):(r.sign<0?'neg':'')}">${r.sign<0?'−':''}${M(Math.abs(r.amount))}</td>
+    const rc = r.id && RCPT[r.type];
+    h += `<tr ${rc?`onclick="if(!event.target.closest('button'))showReceipt('${r.id}')" style="cursor:pointer"`:''}><td class="muted" style="white-space:nowrap">${shortMonth(r.date)}<br>${r.date.slice(0,4)}</td><td>${r.t}${rc?` <span class="rtag">${ic('receipt','sm')}</span>`:''}${r.note?`<div class="muted">${esc(r.note)}</div>`:''}</td><td class="n ${r.closing?(r.amount>=0?'pos':'neg'):(r.sign<0?'neg':'')}">${r.sign<0?'−':''}${M(Math.abs(r.amount))}</td>
       <td>${r.id && !r.gen && !r.locked?`<button class="btn sm ghost" onclick="delTx('${r.id}','${id}')">${ic('trash','sm')}</button>`:''}</td></tr>`;
   });
   openDlg(invName(x), h + `</table>`);
@@ -868,6 +889,78 @@ async function shareStatementImage(id){
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); toast('الصورة اتنزلت 📸');
 }
 
+/* =================== الإيصالات =================== */
+function receiptData(id){
+  const t = DB.txs.find(x=>x.id===id); if(!t || !RCPT[t.type]) return null;
+  const S = DB.settings, x = t.investorId ? inv(t.investorId) : null;
+  const pair = DB.txs.find(p=>p.pair===t.id);
+  const cut = pair ? pair.amount : 0;
+  const who = x ? x.name : (t.party==='owner' ? S.ownerName : S.operatorName);
+  const lines = [];
+  lines.push(['التاريخ', prettyDate(t.date)]);
+  if(x) lines.push(['رقم المستثمر', '#'+x.no]);
+  let capBefore = null, capAfter = null;
+  if(x){ capAfter = capitalOf(x.id, t.date); capBefore = r2(capAfter - TX[t.type].cap*t.amount - (pair?TX[pair.type].cap*pair.amount:0)); }
+  if(t.type==='withdraw'){
+    if(cut){ lines.push(['المسحوب من رأس المال', money(t.amount+cut)]); lines.push(['نصيبه من العجز', '− '+money(cut)]); }
+  }
+  if(x && t.type!=='profit_paid'){ lines.push(['رأس المال قبل', money(capBefore)]); lines.push(['رأس المال بعد', money(capAfter)]); }
+  if(t.type==='profit_paid') lines.push(['الربح المستحق الباقي', money(Math.max(0,dueProfit(x.id)))]);
+  if(t.note) lines.push(['ملاحظة', t.note]);
+  const out = TX[t.type].cash < 0;
+  const amtLabel = t.type==='deposit' ? 'المبلغ المستلم من المستثمر' : t.type==='withdraw' ? 'المبلغ اللي استلمه' : 'المبلغ المصروف';
+  return {t, x, S, who, lines, out, amtLabel, title:RCPT[t.type], no:t.rno||0};
+}
+function receiptText(id){
+  const d = receiptData(id); if(!d) return '';
+  return `*${d.S.shopName}* — ${d.title}\nرقم الإيصال: ${d.no}\nالاسم: ${d.who}\n${d.amtLabel}: *${money(d.t.amount)}*\n` + d.lines.map(([a,b])=>`${a}: ${b}`).join('\n') + `\n\nشكراً لثقتك 🤝`;
+}
+function showReceipt(id, fresh){
+  const d = receiptData(id); if(!d) return;
+  const ph = d.x && d.x.phone;
+  openDlg(fresh ? 'اتسجلت ✅' : d.title, `
+    <div class="rcpt"><div class="rh"><img src="icon-192.png" alt=""><div><b>${esc(d.S.shopName||'H-Cash')}</b><div class="muted" style="font-size:12px">${d.title}</div></div>
+      <div class="rno">إيصال رقم<br><b style="font-size:16px;color:var(--ink)">${d.no}</b></div></div>
+      ${fresh?'<div class="stamp">اتسجل</div>':''}
+      <div style="font-weight:900;font-size:18px">${esc(d.who)}</div>
+      <div class="ramt ${d.out?'out':''}"><small>${d.amtLabel}</small><b>${fmt(d.t.amount)} ج</b></div>
+      ${d.lines.map(([a,b])=>`<div class="rl"><span>${a}</span><b>${esc(b)}</b></div>`).join('')}
+    </div>
+    <div class="qa" style="margin-top:14px">
+      <button onclick="shareReceiptImage('${id}')"><span class="ic">${ic('image')}</span>صورة الإيصال</button>
+      ${ph?`<button onclick="window.open('${waLink(ph, receiptText(id))}','_blank')"><span class="ic" style="background:rgba(37,211,102,.14);color:#25d366">${ic('send')}</span>واتساب</button>`:''}
+      <button onclick="copyText(receiptText('${id}'))"><span class="ic t">${ic('copy')}</span>نسخ</button>
+      ${d.x?`<button onclick="showInvestor('${d.x.id}')"><span class="ic a">${ic('users')}</span>حسابه</button>`:''}
+    </div>`);
+}
+async function shareReceiptImage(id){
+  const d = receiptData(id); if(!d) return;
+  try{ await Promise.all(['500','700','900'].map(w=>document.fonts.load(w+' 40px Cairo'))); }catch(e){}
+  const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d'); g.direction = 'rtl';
+  g.fillStyle = '#0b0d10'; g.fillRect(0,0,W,H);
+  const grd = g.createRadialGradient(W,0,0,W,0,700); grd.addColorStop(0,'rgba(198,242,78,.18)'); grd.addColorStop(1,'rgba(198,242,78,0)'); g.fillStyle = grd; g.fillRect(0,0,W,H);
+  g.fillStyle = '#c6f24e'; g.beginPath(); g.arc(W-130,130,62,0,7); g.fill();
+  g.fillStyle = '#0b0d10'; [[-30,-38,14,76],[16,-38,14,76],[-30,-7,60,14]].forEach(([a,b,w,h])=>{ g.beginPath(); g.roundRect(W-130+a,130+b,w,h,4); g.fill(); });
+  const T = (txt, x, y, size, w, color, align='right') => { g.font = `${w} ${size}px Cairo, sans-serif`; g.fillStyle = color; g.textAlign = align; g.fillText(txt, x, y); };
+  const fit = (txt, maxW, size, w) => { g.font = `${w} ${size}px Cairo, sans-serif`; while(size>20 && g.measureText(txt).width>maxW){ size -= 2; g.font = `${w} ${size}px Cairo, sans-serif`; } return size; };
+  T(d.S.shopName||'H-Cash', W-215, 125, 54, 900, '#eef1f4'); T(d.title, W-215, 175, 30, 500, '#8d96a2');
+  T('إيصال رقم', 80, 115, 26, 500, '#8d96a2', 'left'); T(String(d.no), 80, 170, 46, 900, '#eef1f4', 'left');
+  const col = d.out ? '#ff6b6b' : '#c6f24e';
+  g.fillStyle = col; g.beginPath(); g.roundRect(70,250,W-140,330,44); g.fill();
+  T(d.x?`#${d.x.no}  ${d.who}`:d.who, W-120, 330, fit(d.x?`#${d.x.no}  ${d.who}`:d.who, W-240, 50, 900), 900, '#0b0d10');
+  T(d.amtLabel, W-120, 400, 32, 700, 'rgba(11,13,16,.6)');
+  T(fmt(d.t.amount)+' ج', W-120, 520, fit(fmt(d.t.amount)+' ج', W-240, 104, 900), 900, '#0b0d10');
+  let y = 680;
+  d.lines.filter(l=>l[0]!=='رقم المستثمر').slice(0,5).forEach(([a,b]) => { g.fillStyle = '#14171c'; g.beginPath(); g.roundRect(70,y-62,W-140,96,28); g.fill(); T(a, W-120, y, 34, 500, '#8d96a2'); T(String(b), 120, y, fit(String(b), 480, 38, 900), 900, '#eef1f4', 'left'); y += 112; });
+  g.strokeStyle = '#2a2f37'; g.setLineDash([14,12]); g.lineWidth = 3; g.beginPath(); g.moveTo(90,H-150); g.lineTo(W-90,H-150); g.stroke(); g.setLineDash([]);
+  T('شكراً لثقتك 🤝', W-110, H-80, 34, 700, '#eef1f4'); T('H-Cash • حسابات المستثمرين', 110, H-80, 26, 500, '#4a525d', 'left');
+  const blob = await new Promise(r=>cv.toBlob(r,'image/png'));
+  const file = new File([blob], `ايصال-${d.no}.png`, {type:'image/png'});
+  if(navigator.canShare && navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file], text:`${d.title} — ${d.who}`}); return; }catch(e){ if(e.name==='AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); toast('الإيصال اتنزل 📸');
+}
+
 /* =================== الحركات =================== */
 function newTx(type, investorId, amount){
   if(['deposit','withdraw','profit_paid'].includes(type) && !DB.investors.length){ toast('ضيف مستثمر الأول'); return; }
@@ -919,9 +1012,10 @@ function saveTx(type){
     if(cut > 0){ t.amount = r2(amount - cut); const l = {id:uid(), investorId:t.investorId, type:'loss', amount:cut, date, note:'نصيبه من العجز عند السحب', closingId:null, pair:t.id}; DB.txs.push(l); added.push(l.id); }
   }
   if(type==='profit_paid' && amount > dueProfit(t.investorId) + 0.001 && !confirm('المبلغ أكبر من المستحق له. تكمل؟')) return;
-  if(t.amount > 0){ DB.txs.push(t); added.push(t.id); }
+  if(t.amount > 0){ if(RCPT[type]) t.rno = nextRno(); DB.txs.push(t); added.push(t.id); }
   save(); buzz(15); closeDlg(); render();
-  toast('اتسجلت ✅', () => { DB.txs = DB.txs.filter(x=>!added.includes(x.id)); save(); render(); });
+  toast('اتسجلت ✅', () => { DB.txs = DB.txs.filter(x=>!added.includes(x.id)); save(); render(); closeDlg(); });
+  if(t.amount > 0 && RCPT[type]) setTimeout(() => showReceipt(t.id, true), 380);
 }
 function delTx(id, back){
   const t = DB.txs.find(x=>x.id===id); if(!t || t.closingId) return;

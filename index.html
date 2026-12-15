@@ -304,6 +304,9 @@ dialog[open]::backdrop{animation:fade .3s ease}
 #splash.hide{opacity:0;visibility:hidden}
 @keyframes breathe{50%{transform:scale(1.06);filter:drop-shadow(0 0 22px rgba(198,242,78,.35))}}
 @keyframes slide{from{transform:translateX(160%)}to{transform:translateX(-260%)}}
+.pw{position:relative} .pw input{padding-left:48px;text-align:center;font-size:18px;letter-spacing:1px}
+.pw .eyeb{position:absolute;left:6px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;border-radius:10px;background:transparent;color:var(--muted);cursor:pointer}
+.pw .eyeb::before{content:"👁";font-size:18px}
 .spin{width:16px;height:16px;border:2.5px solid rgba(0,0,0,.25);border-top-color:#0b0d10;border-radius:50%;display:inline-block;animation:rot .7s linear infinite}
 @keyframes rot{to{transform:rotate(360deg)}}
 /* ---------- lock ---------- */
@@ -339,12 +342,13 @@ dialog[open]::backdrop{animation:fade .3s ease}
 <dialog id="ask"><div class="ai" id="askI"></div><div id="askM"></div><div id="askX"></div><div class="ab"><button class="btn sec" id="askNo"></button><button class="btn" id="askOk"></button></div></dialog>
 <div id="toast"></div>
 <div id="auth"><div class="box">
-  <img src="icon.svg" alt="" class="alogo"><h2>أهلاً بيك في H-Cash</h2><div class="muted" style="margin-bottom:14px">سجّل دخول عشان تفتح الدفتر</div>
-  <label class="l">الإيميل</label><input id="aEmail" type="email" dir="ltr" autocomplete="username" placeholder="name@gmail.com">
-  <label class="l">الباسورد</label><input id="aPass" type="password" dir="ltr" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+  <img src="icon.svg" alt="" class="alogo"><h2>أهلاً بيك في H-Cash</h2><div class="muted" style="margin-bottom:14px">اكتب الباسورد عشان تفتح الدفتر</div>
+  <div id="aEmailWrap" style="display:none"><label class="l">الإيميل</label><input id="aEmail" type="email" dir="ltr" autocomplete="username" placeholder="name@gmail.com"></div>
+  <div class="pw"><input id="aPass" type="password" dir="ltr" autocomplete="current-password" placeholder="الباسورد" onkeydown="if(event.key==='Enter')doLogin()"><button type="button" class="eyeb" onclick="const i=document.getElementById('aPass');i.type=i.type==='password'?'text':'password'" aria-label="إظهار"></button></div>
   <button class="btn block" id="aBtn" onclick="doLogin()">دخول</button>
   <div id="authMsg" class="amsg"></div>
-  <div class="muted" style="margin-top:14px;font-size:12px">نسيت الباسورد؟ صاحب الحساب يغيرهولك من لوحة التحكم.</div></div></div>
+  <button type="button" class="btn sm ghost" style="margin-top:12px" id="aOther" onclick="toggleOtherAcc()">دخول بحساب تاني</button>
+  <div class="muted" style="margin-top:8px;font-size:12px">نسيت الباسورد؟ ممكن يتغير من لوحة Supabase.</div></div></div>
 <div id="lock"><img src="icon.svg" alt=""><b style="font-size:18px">اكتب الرقم السري</b><div class="dots" id="dots"><i></i><i></i><i></i><i></i></div><div class="pad" id="pad"></div></div>
 <script src="vendor/supabase-2.120.1.js"></script>
 <script>
@@ -1804,20 +1808,32 @@ function showAuth(msg){
   const a = document.getElementById('auth'); a.classList.add('show');
   const am = document.getElementById('authMsg'); am.textContent = msg||''; am.style.color = /✅/.test(msg||'') ? 'var(--green)' : '';
   document.getElementById('aPass').value = '';
-  setTimeout(()=>document.getElementById('aEmail').focus(), 300);
+  toggleOtherAcc(!!localStorage.getItem(EMAIL_KEY));
+  setTimeout(()=>document.getElementById(otherMode() && !document.getElementById('aEmail').value ? 'aEmail' : 'aPass').focus(), 300);
+}
+/* الدخول بالباسورد بس: حساب هشام ثابت، و"حساب تاني" للشخص التاني */
+const MAIN_EMAIL = 'hisham@hcash.app', EMAIL_KEY = 'hcash_email';
+function otherMode(){ return document.getElementById('aEmailWrap').style.display !== 'none'; }
+function toggleOtherAcc(force){
+  const w = document.getElementById('aEmailWrap'), on = force ?? !otherMode();
+  w.style.display = on ? '' : 'none';
+  document.getElementById('aOther').textContent = on ? 'دخول بحساب هشام' : 'دخول بحساب تاني';
+  if(on){ const e = document.getElementById('aEmail'); if(!e.value) e.value = localStorage.getItem(EMAIL_KEY)||''; setTimeout(()=>e.focus(),50); }
 }
 async function doLogin(){
-  const email = document.getElementById('aEmail').value.trim(), password = document.getElementById('aPass').value;
+  const email = otherMode() ? document.getElementById('aEmail').value.trim() : MAIN_EMAIL, password = document.getElementById('aPass').value;
   const btn = document.getElementById('aBtn'), m = document.getElementById('authMsg');
-  if(!email || !password){ m.textContent = 'اكتب الإيميل والباسورد'; return; }
+  if(!email || !password){ m.textContent = otherMode() ? 'اكتب الإيميل والباسورد' : 'اكتب الباسورد'; return; }
   btn.disabled = true; btn.innerHTML = '<span class="spin"></span> بيدخل…'; m.textContent = '';
   try{
     const { data, error } = await sb.auth.signInWithPassword({ email, password });
     if(error) throw error;
+    if(email !== MAIN_EMAIL) localStorage.setItem(EMAIL_KEY, email); else localStorage.removeItem(EMAIL_KEY);
     await enterBook(data.session);
+    if(!(data.user.user_metadata||{}).pw_set) setTimeout(() => changePassword(true), 700);
   }catch(e){
     const t = String(e.message||e);
-    m.textContent = /Invalid login/i.test(t) ? 'الإيميل أو الباسورد غلط' : /fetch|network/i.test(t) ? 'مفيش نت، اتأكد من الاتصال' : /not confirmed/i.test(t) ? 'الحساب لسه ما اتأكدش' : 'حصلت مشكلة: '+t;
+    m.textContent = /Invalid login/i.test(t) ? (otherMode() ? 'الإيميل أو الباسورد غلط' : 'الباسورد غلط') : /fetch|network/i.test(t) ? 'مفيش نت، اتأكد من الاتصال' : /not confirmed/i.test(t) ? 'الحساب لسه ما اتأكدش' : 'حصلت مشكلة: '+t;
     document.querySelector('#auth .box').animate([{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'none'}],{duration:300});
     buzz([40,40,40]);
   }
@@ -1879,11 +1895,44 @@ async function openAccount(){
     <h3>الناس اللي ليها دخول على الدفتر</h3><div class="list" id="memList"><div class="muted">بيحمّل…</div></div>
     ${ROLE==='owner'?`<label class="l">ضيف حد بالإيميل بتاعه</label><div class="row"><input id="memEmail" type="email" dir="ltr" placeholder="name@gmail.com"><button class="btn" style="flex:0 0 auto" onclick="addMember()">${ic('plus','sm')} ضيف</button></div>
       <div class="muted" style="margin-top:6px">لازم يكون عنده حساب الأول. الحسابات بتتعمل من لوحة Supabase.</div>`:''}
+    <button class="btn block sec" onclick="changePassword()">${ic('lock','sm')} تغيير الباسورد</button>
     <button class="btn block red" onclick="logout()">تسجيل خروج</button>`);
   try{ const { data } = await sb.rpc('book_member_list', { b: BOOK });
     document.getElementById('memList').innerHTML = (data||[]).map(m=>`<div class="item"><span class="av">${esc((m.email||'?')[0].toUpperCase())}</span><div class="grow"><div class="name" dir="ltr" style="text-align:right">${esc(m.email)}</div><div class="muted">${m.role==='owner'?'صاحب الدفتر':'عضو'}</div></div>
       ${ROLE==='owner'&&m.role!=='owner'?`<button class="btn sm ghost" onclick="removeMember('${m.user_id}')">${ic('trash','sm')}</button>`:''}</div>`).join('');
   }catch(e){ document.getElementById('memList').innerHTML = '<div class="muted">محتاج نت</div>'; }
+}
+function changePassword(first){
+  openDlg(first ? 'غيّر الباسورد المؤقت' : 'تغيير الباسورد', `
+    ${first ? `<div class="warnb" style="margin-top:0">ده أول دخول. اختار باسورد خاص بيك محدش يعرفه.</div>` : ''}
+    ${first ? '' : `<label class="l">الباسورد الحالي</label><input id="pOld" type="password" dir="ltr" autocomplete="current-password">`}
+    <label class="l">الباسورد الجديد</label><input id="pNew" type="password" dir="ltr" autocomplete="new-password" placeholder="6 حروف أو أرقام على الأقل">
+    <label class="l">اكتبه تاني</label><input id="pNew2" type="password" dir="ltr" autocomplete="new-password" onkeydown="if(event.key==='Enter')savePassword(${!!first})">
+    <div id="pMsg" class="amsg"></div>
+    <button class="btn block" id="pBtn" onclick="savePassword(${!!first})">${ic('check','sm')} حفظ الباسورد</button>`);
+  setTimeout(()=>document.getElementById(first?'pNew':'pOld').focus(), 350);
+}
+async function savePassword(first){
+  const m = document.getElementById('pMsg'), btn = document.getElementById('pBtn');
+  const nw = document.getElementById('pNew').value, nw2 = document.getElementById('pNew2').value;
+  if(nw.length < 6) return m.textContent = 'الباسورد لازم يكون 6 حروف أو أرقام على الأقل';
+  if(nw !== nw2) return m.textContent = 'الباسوردين مش زي بعض';
+  btn.disabled = true; m.textContent = '';
+  try{
+    if(!first){
+      const old = document.getElementById('pOld').value;
+      const { error:e1 } = await sb.auth.signInWithPassword({ email: USER.email, password: old });
+      if(e1) throw new Error(/Invalid login/i.test(e1.message) ? 'الباسورد الحالي غلط' : e1.message);
+      if(old === nw) throw new Error('الباسورد الجديد زي القديم');
+    }
+    const { error } = await sb.auth.updateUser({ password: nw, data: { pw_set: true } });
+    if(error) throw error;
+    closeDlg(); buzz([20,40,20]); toast('الباسورد اتغير ✅');
+  }catch(e){
+    const t = String(e.message||e);
+    m.textContent = /fetch|network/i.test(t) ? 'مفيش نت' : /weak|short/i.test(t) ? 'الباسورد ضعيف، جرّب واحد أطول' : /different from the old/i.test(t) ? 'الباسورد الجديد زي القديم' : t;
+    btn.disabled = false;
+  }
 }
 async function addMember(){
   const email = document.getElementById('memEmail').value.trim(); if(!email) return;

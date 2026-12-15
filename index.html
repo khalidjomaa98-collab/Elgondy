@@ -3,38 +3,50 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#b3001b">
-<title>حسابات المستثمرين</title>
+<meta name="theme-color" content="#0d0f12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="H-Cash">
+<title>H-Cash | المستثمرين</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-  :root{--red:#b3001b;--red2:#e0102f;--bg:#f4f5f7;--card:#fff;--ink:#1d1f23;--muted:#6b7280;--line:#e5e7eb;--green:#0a7d3b;--amber:#a15c00}
+  @font-face{font-family:Cairo;font-weight:500;font-display:swap;src:url(fonts/cairo-arabic-500-normal-DDl0i4Xv.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0898-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+  @font-face{font-family:Cairo;font-weight:700;font-display:swap;src:url(fonts/cairo-arabic-700-normal-D3nDedWX.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0898-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+  @font-face{font-family:Cairo;font-weight:900;font-display:swap;src:url(fonts/cairo-arabic-900-normal-DNm2WYV7.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0898-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+  @font-face{font-family:Cairo;font-weight:500;font-display:swap;src:url(fonts/cairo-latin-500-normal-D-WQsSKQ.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+  @font-face{font-family:Cairo;font-weight:700;font-display:swap;src:url(fonts/cairo-latin-700-normal-C3GYtKbV.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+  @font-face{font-family:Cairo;font-weight:900;font-display:swap;src:url(fonts/cairo-latin-900-normal-CZYZHNME.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+  :root{--red:#c6f24e;--red2:#d8ff6a;--bg:#0d0f12;--card:#171a20;--ink:#eef1f4;--muted:#9aa3ad;--line:#2a2f37;--green:#7ee08a;--amber:#ffc44d;--neg:#ff7a66;--field:#0f1216}
   *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;padding-bottom:84px}
-  header{background:var(--red);color:#fff;padding:14px 16px;position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center}
+  body{margin:0;font-family:Cairo,system-ui,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;padding-bottom:84px}
+  header{background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line);padding:12px 16px;position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center}
   header h1{font-size:18px;margin:0}
   header small{opacity:.85}
   main{max-width:820px;margin:0 auto;padding:12px}
-  nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;z-index:5;padding-bottom:env(safe-area-inset-bottom)}
-  nav button{flex:1;border:0;background:none;padding:10px 2px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+  nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;z-index:5;padding-bottom:env(safe-area-inset-bottom)}
+  nav button{flex:1;border:0;background:none;padding:8px 2px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
   nav button b{display:block;font-size:20px;line-height:1.2}
   nav button.on{color:var(--red);font-weight:700}
-  .card{background:var(--card);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
   .card h2{font-size:17px;margin:0 0 10px}
   .card h3{font-size:15px;margin:12px 0 8px}
   .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-  .stat{background:var(--card);border-radius:12px;padding:12px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+  .stat.hero{grid-column:1/-1;background:var(--red);color:#0d0f12;border:0}.stat.hero span{color:#0d0f12;opacity:.7}.stat.hero b{font-size:28px;font-weight:900}
   .stat span{display:block;color:var(--muted);font-size:13px}
   .stat b{font-size:20px}
   label{display:block;font-size:13px;color:var(--muted);margin:8px 0 4px}
-  input,select,textarea{width:100%;padding:10px;border:1px solid #cfd3d9;border-radius:8px;font:inherit;background:#fff}
+  input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;background:var(--field);color:var(--ink);color-scheme:dark}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--red);border-color:transparent}
   .row{display:flex;gap:8px;align-items:flex-end}
   .row>*{flex:1}
-  .btn{display:inline-block;border:0;border-radius:8px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer;background:var(--red);color:#fff;text-decoration:none;text-align:center}
-  .btn.sec{background:#eef0f3;color:var(--ink)}
-  .btn.green{background:var(--green)}
-  .btn.wa{background:#1fa855}
+  .btn{display:inline-block;border:0;border-radius:8px;padding:10px 14px;font:inherit;font-weight:700;cursor:pointer;background:var(--red);color:#0d0f12;text-decoration:none;text-align:center}
+  .btn.sec{background:#252a32;color:var(--ink)}
+  .btn.danger{background:var(--neg);color:#0d0f12}
+  .btn.green{background:var(--red)}
+  .btn.wa{background:#25d366;color:#0d0f12}
   .btn.sm{padding:6px 10px;font-size:13px}
   .btn.block{display:block;width:100%;margin-top:10px}
   .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
@@ -45,28 +57,31 @@
   .list .item{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
   .list .item:last-child{border-bottom:0}
   .muted{color:var(--muted);font-size:13px}
-  .pos{color:var(--green)} .neg{color:var(--red)}
-  .tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:20px;background:#eef0f3;color:var(--muted);margin-inline-start:6px}
-  .tag.cash{background:#fff3e0;color:var(--amber)} .tag.re{background:#e6f4ea;color:var(--green)}
+  .pos{color:var(--green)} .neg{color:var(--neg)}
+  .tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:20px;background:#252a32;color:var(--muted);margin-inline-start:6px}
+  .tag.cash{background:rgba(255,196,77,.14);color:var(--amber)} .tag.re{background:rgba(198,242,78,.14);color:var(--red)}
   .big{font-size:22px;font-weight:700}
-  .warn{background:#fff7e6;border:1px solid #ffd58a;border-radius:8px;padding:10px;font-size:14px;margin:8px 0}
-  .ok{background:#e9f7ef;border:1px solid #a7e0bd;border-radius:8px;padding:10px;font-size:14px;margin:8px 0}
+  .warn{background:rgba(255,196,77,.1);border:1px solid rgba(255,196,77,.4);border-radius:8px;padding:10px;font-size:14px;margin:8px 0}
+  .ok{background:rgba(126,224,138,.1);border:1px solid rgba(126,224,138,.4);border-radius:8px;padding:10px;font-size:14px;margin:8px 0}
   .sumline{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line)}
   .sumline:last-child{border-bottom:0}
-  dialog{border:0;border-radius:14px;padding:0;width:min(560px,94vw);max-height:90vh}
-  dialog::backdrop{background:rgba(0,0,0,.45)}
-  dialog .dh{background:var(--red);color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0}
+  .sumline b{white-space:nowrap;margin-inline-start:8px}
+  dialog{border:1px solid var(--line);border-radius:18px;padding:0;background:var(--card);color:var(--ink);width:min(560px,94vw);max-height:90vh}
+  dialog::backdrop{background:rgba(0,0,0,.7)}
+  dialog .dh{background:var(--card);color:var(--ink);border-bottom:1px solid var(--line);z-index:1;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0}
   dialog .db{padding:14px}
-  .x{background:none;border:0;color:#fff;font-size:22px;cursor:pointer}
+  .x{background:none;border:0;color:var(--ink);font-size:22px;cursor:pointer}
   .hidden{display:none}
-  #toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:8px;opacity:0;transition:.3s;pointer-events:none;z-index:50}
+  #toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--red);color:#0d0f12;font-weight:700;padding:10px 16px;border-radius:8px;opacity:0;transition:.3s;pointer-events:none;z-index:50}
   #toast.show{opacity:1}
-  @media print{nav,header,.btns,.btn{display:none!important}body{padding:0;background:#fff}}
+  @media print{nav,header,.btns,.btn{display:none!important}body,.card,dialog{padding:0;background:#fff;color:#000}}
+  .brand{display:flex;align-items:center;gap:10px}.brand img{width:38px;height:38px;border-radius:10px}
+  header h1 span{color:var(--red)}
 </style>
 </head>
 <body>
 <header>
-  <div><h1 id="hTitle">حسابات المستثمرين</h1><small id="hSub"></small></div>
+  <div class="brand"><img src="icon.svg" alt="H-Cash"><div><h1 id="hTitle">H-Cash</h1><small id="hSub"></small></div></div>
 </header>
 <main id="app"></main>
 <nav>
@@ -84,7 +99,7 @@
 /* =================== التخزين =================== */
 const KEY = 'elgondy_investors_v1';
 const DEFAULT = () => ({
-  settings: { shopName: 'المحل', operatorName: 'المدير', ownerName: 'صاحب المحل', operatorPct: 0, ownerPct: 0, lossMode: 'distribute', jardDay: 15 },
+  settings: { shopName: 'H-Cash', operatorName: 'المدير', ownerName: 'صاحب المحل', operatorPct: 0, ownerPct: 0, lossMode: 'distribute', jardDay: 15 },
   investors: [], txs: [], closings: [],
   jardTemplate: ['خطوط فودافون كاش', 'انستا باي / حسابات بنكية', 'كاش في الدرج', 'فلوس ليك عند الناس (ديون)', 'رصيد كروت وشحن'],
 });
@@ -222,7 +237,7 @@ const $app = document.getElementById('app');
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.dataset.tab));
 function go(t){ TAB=t; document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on', b.dataset.tab===t)); render(); window.scrollTo(0,0); }
 function render(){
-  document.getElementById('hTitle').textContent = DB.settings.shopName ? 'حسابات مستثمرين ' + DB.settings.shopName : 'حسابات المستثمرين';
+  document.getElementById('hTitle').innerHTML = esc(DB.settings.shopName||'H-Cash') + ' <span>· المستثمرين</span>';
   const lc = lastClosing(); document.getElementById('hSub').textContent = lc ? 'آخر جرد: '+lc.date : 'لسه ما اتعملش جرد افتتاحي';
   ({home:renderHome, investors:renderInvestors, txs:renderTxs, jard:renderJard, settings:renderSettings})[TAB]();
 }
@@ -250,7 +265,7 @@ function renderHome(){
       </ol></div>`;
   }
   h += `<div class="stats">
-    <div class="stat"><span>إجمالي رأس مال المستثمرين</span><b>${money(totalCap)}</b></div>
+    <div class="stat hero"><span>إجمالي رأس مال المستثمرين</span><b>${money(totalCap)}</b></div>
     <div class="stat"><span>عدد المستثمرين</span><b>${act.length}</b></div>
     <div class="stat"><span>أرباح مستحقة لسه ما اتصرفتش</span><b class="${totalDue>0?'neg':''}">${money(totalDue)}</b></div>
     <div class="stat"><span>الجرد الجاي</span><b>${nextJardDate()}</b></div>
@@ -336,7 +351,7 @@ function showInvestor(id){
     <div class="btns">
       <button class="btn sm green" onclick="newTx('deposit','${id}')">+ إيداع</button>
       <button class="btn sm" onclick="newTx('withdraw','${id}')">− سحب</button>
-      ${due>0?`<button class="btn sm" style="background:var(--amber)" onclick="newTx('profit_paid','${id}',${due})">صرف الربح (${fmt(due)})</button>`:''}
+      ${due>0?`<button class="btn sm" style="background:var(--amber);color:#0d0f12" onclick="newTx('profit_paid','${id}',${due})">صرف الربح (${fmt(due)})</button>`:''}
       ${i.phone?`<a class="btn sm wa" target="_blank" href="${waLink(i.phone, statementText(id))}">إرسال كشف حساب واتساب</a>`:''}
       <button class="btn sm sec" onclick="copyText(statementText('${id}'))">نسخ الكشف</button>
       <button class="btn sm sec" onclick="editInvestor('${id}')">تعديل</button>
@@ -372,7 +387,7 @@ function renderTxs(){
   let h = `<div class="card"><h2>تسجيل حركة</h2><div class="btns">
     <button class="btn green" onclick="newTx('deposit')">+ إيداع مستثمر</button>
     <button class="btn" onclick="newTx('withdraw')">− سحب مستثمر</button>
-    <button class="btn" style="background:var(--amber)" onclick="newTx('profit_paid')">صرف ربح مستثمر</button>
+    <button class="btn" style="background:var(--amber);color:#0d0f12" onclick="newTx('profit_paid')">صرف ربح مستثمر</button>
     <button class="btn sec" onclick="newTx('partner_paid')">صرف نصيب شريك</button>
     <button class="btn sec" onclick="newTx('other_out')">فلوس خرجت مش من الشغل</button>
     <button class="btn sec" onclick="newTx('other_in')">فلوس دخلت مش من الشغل</button></div>

@@ -167,6 +167,7 @@ body.priv .m{filter:blur(8px);transition:filter .3s}
 .td{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line);cursor:pointer}
 .td:first-of-type{border-top:0} .td b{font-size:14.5px} .td .muted{font-size:12.5px;line-height:1.6} .td .btn{margin:0;flex:none}
 .tdi{width:38px;height:38px;flex:none;border-radius:12px;display:grid;place-items:center;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
+.msgprev{background:#0b141a;border-radius:14px 14px 4px 14px;padding:12px 14px;line-height:1.8;font-size:14.5px;border:1px solid #1f2c33}
 .rtag{display:inline-flex;vertical-align:middle;color:var(--lime);opacity:.8}
 .rcpt{position:relative;background:var(--card2);border-radius:22px;padding:18px 18px 14px;overflow:hidden;animation:rIn .5s cubic-bezier(.2,.9,.3,1.2)}
 .rcpt::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:12px;background:radial-gradient(circle at 8px 12px,var(--card) 7px,transparent 7.5px) 0 0/16px 12px repeat-x}
@@ -926,7 +927,7 @@ function saveInvestor(id){
   else {
     const x = Object.assign({id:uid(), active:true, createdAt:new Date().toISOString()}, data); DB.investors.push(x); nid = x.id;
     const cap = num(document.getElementById('fCap').value);
-    if(cap>0) DB.txs.push({id:uid(), investorId:x.id, type:'deposit', amount:cap, date:document.getElementById('fDate').value||today(), note:'أول إيداع', closingId:null});
+    if(cap>0) DB.txs.push({id:uid(), investorId:x.id, type:'deposit', amount:cap, date:document.getElementById('fDate').value||today(), note:'أول إيداع', closingId:null, rno:nextRno()});
   }
   save(); buzz(15); closeDlg(); render(); toast(id?'اتعدل ✅':'اتضاف ✅');
   if(!id) setTimeout(()=>showInvestor(nid), 300);
@@ -1501,15 +1502,66 @@ function successSheet(c){
       ${c.opening?'':`<div class="mi" onclick="showClosing('${c.id}')"><span class="ic">${ic('list')}</span><div class="grow"><b>تفاصيل الجرد</b><small>البنود والتوزيع والعجز</small></div>${ic('go','sm')}</div>`}
     </div>`);
 }
+/* رسايل المستثمرين: فيها الربح المعلن بس (ربح الألف اللي هشام اعتمده)، من غير الربح الحقيقي ولا العجز */
+const MSG_TPL = `*{المحل}*
+أهلاً يا {الاسم} 👋
+جرد {التاريخ}
+
+ربح الألف الشهر ده: *{ربح_الألف} ج*
+ربحك: *{ربحك} ج*
+{حالة_الربح}
+رأس مالك دلوقتي: {رأس_المال} ج
+
+شكراً لثقتك 🤝`;
+const GROUP_TPL = `*{المحل}*
+جرد {التاريخ} ✅
+
+ربح الألف الشهر ده: *{ربح_الألف} ج*
+يعني كل 10,000 ج طلعلها {ربح_10} ج
+
+الأرباح اتضافت لرأس المال أو هتتصرف كاش حسب اختيار كل واحد.
+شكراً لثقتكم 🤝`;
+function fillTpl(tpl, v){ return tpl.replace(/\{([^}]+)\}/g, (m,k) => v[k] !== undefined ? v[k] : m); }
+function investorMsg(cid, iid){
+  const c = DB.closings.find(x=>x.id===cid), S = DB.settings, x = inv(iid), r = (c.rows||[]).find(r=>r.investorId===iid) || {profit:0};
+  const st = r.excluded ? 'الشهر ده مالكش ربح' : r.profit<0 ? 'ده نصيبك من خسارة الشهر' : r.profit>0 ? (r.mode==='reinvest' ? 'اتضاف على رأس مالك ✅' : 'هيتصرفلك كاش 💵') : (r.skipped ? 'إيداعك الجديد ربحه يبدأ من الجرد الجاي' : '');
+  return fillTpl(S.msgTpl || MSG_TPL, {'المحل':S.shopName, 'الاسم':x?x.name:'', 'رقم':x?x.no:'', 'التاريخ':prettyDate(c.date), 'ربح_الألف':fmt(c.perThousand), 'ربحك':fmt(r.profit), 'حالة_الربح':st, 'رأس_المال':fmt(capitalOf(iid)), 'ربح_10':fmt(c.perThousand*10)}).replace(/\n{3,}/g,'\n\n');
+}
+function groupMsg(cid){
+  const c = DB.closings.find(x=>x.id===cid), S = DB.settings;
+  return fillTpl(S.groupTpl || GROUP_TPL, {'المحل':S.shopName, 'التاريخ':prettyDate(c.date), 'ربح_الألف':fmt(c.perThousand), 'ربح_10':fmt(c.perThousand*10)});
+}
+async function shareText(t){
+  if(navigator.share){ try{ await navigator.share({text:t}); return; }catch(e){ if(e.name==='AbortError') return; } }
+  window.open('https://wa.me/?text='+encodeURIComponent(t), '_blank');
+}
+function editMsgTpl(cid){
+  const S = DB.settings;
+  openDlg('شكل الرسالة', `<div class="muted">اكتب الرسالة زي ما تحب. الكلام اللي بين { } بيتغير لوحده لكل واحد:<br>
+    {الاسم} {التاريخ} {ربح_الألف} {ربحك} {حالة_الربح} {رأس_المال} {ربح_10} {المحل}</div>
+    <label class="l">رسالة كل مستثمر</label><textarea id="tplOne" rows="10" style="width:100%">${esc(S.msgTpl||MSG_TPL)}</textarea>
+    <label class="l">الرسالة الجماعية (للجروب)</label><textarea id="tplAll" rows="8" style="width:100%">${esc(S.groupTpl||GROUP_TPL)}</textarea>
+    <button class="btn block" onclick="DB.settings.msgTpl=document.getElementById('tplOne').value;DB.settings.groupTpl=document.getElementById('tplAll').value;save();toast('اتحفظت ✅');waQueue('${cid}')">${ic('check','sm')} حفظ</button>
+    <button class="btn block ghost" onclick="delete DB.settings.msgTpl;delete DB.settings.groupTpl;save();editMsgTpl('${cid}')">${ic('undo','sm')} رجّع الشكل الأصلي</button>`);
+}
+function previewMsg(cid, iid){
+  const ph = inv(iid).phone, t = investorMsg(cid, iid);
+  openDlg('الرسالة لـ '+inv(iid).name, `<div class="msgprev">${esc(t).replace(/\n/g,'<br>').replace(/\*([^*]+)\*/g,'<b>$1</b>')}</div>
+    <div class="btns"><a class="btn wa" target="_blank" href="${waLink(ph, t)}" onclick="markSent('${cid}','${iid}');setTimeout(()=>waQueue('${cid}'),600)">${ic('send','sm')} ابعت</a>
+    <button class="btn sec" onclick="copyText(investorMsg('${cid}','${iid}'))">${ic('copy','sm')} نسخ</button>
+    <button class="btn sec" onclick="waQueue('${cid}')">رجوع</button></div>`);
+}
 function waQueue(cid){
   const c = DB.closings.find(x=>x.id===cid); c.sent = c.sent || [];
   const rows = c.rows.filter(r=>inv(r.investorId)&&inv(r.investorId).phone);
-  openDlg('ابعت الأرباح على الواتساب', `<div class="muted" style="margin-bottom:8px">دوس على كل واحد، الواتساب هيفتح بالرسالة جاهزة. ارجع للبرنامج وكمل اللي بعده.</div><div class="list">` +
-    rows.map(r=>`<a class="item" target="_blank" href="${waLink(inv(r.investorId).phone, statementText(r.investorId))}" onclick="markSent('${cid}','${r.investorId}',this)" style="text-decoration:none;color:inherit">
+  openDlg('ابعت الأرباح على الواتساب', `<div class="okb" style="margin-top:0">📣 الرسايل فيها ربح الألف المعلن <b>${fmt(c.perThousand)} ج</b> وربح كل واحد بس. الربح الحقيقي والعجز مش بيظهروا للناس.</div>
+    <div class="btns"><button class="btn sm wa" onclick="shareText(groupMsg('${cid}'))">${ic('send','sm')} رسالة واحدة للجروب</button><button class="btn sm sec" onclick="editMsgTpl('${cid}')">${ic('edit','sm')} شكل الرسالة</button>${rows[0]?`<button class="btn sm sec" onclick="previewMsg('${cid}','${rows[0].investorId}')">${ic('eye','sm')} معاينة</button>`:''}</div>
+    <div class="muted" style="margin:8px 0">دوس على كل واحد، الواتساب هيفتح بالرسالة جاهزة. ارجع للبرنامج وكمل اللي بعده.</div><div class="list">` +
+    rows.map(r=>`<a class="item" target="_blank" href="${waLink(inv(r.investorId).phone, investorMsg(cid, r.investorId))}" onclick="markSent('${cid}','${r.investorId}',this)" style="text-decoration:none;color:inherit">
       <span class="av" style="${c.sent.includes(r.investorId)?'':'background:rgba(37,211,102,.14);color:#25d366'}">${c.sent.includes(r.investorId)?ic('check','sm'):r.no}</span>
       <div class="grow"><div class="name">${esc(r.name)}</div><div class="muted">${c.sent.includes(r.investorId)?'اتبعت ✅':'لسه'}</div></div><span class="end ${r.profit<0?'neg':'pos'}">${M(r.profit)}</span></a>`).join('') + `</div>`);
 }
-function markSent(cid, iid, el){ const c = DB.closings.find(x=>x.id===cid); if(!c.sent.includes(iid)) c.sent.push(iid); save(); setTimeout(()=>{ const av = el.querySelector('.av'); av.innerHTML = ic('check','sm'); av.style.cssText=''; el.querySelector('.muted').textContent='اتبعت ✅'; }, 400); }
+function markSent(cid, iid, el){ const c = DB.closings.find(x=>x.id===cid); c.sent = c.sent||[]; if(!c.sent.includes(iid)) c.sent.push(iid); save(); if(el) setTimeout(()=>{ const av = el.querySelector('.av'); av.innerHTML = ic('check','sm'); av.style.cssText=''; el.querySelector('.muted').textContent='اتبعت ✅'; }, 400); }
 function showClosing(id){
   const c = DB.closings.find(x=>x.id===id);
   let h = ``;
@@ -1520,13 +1572,13 @@ function showClosing(id){
   if(c.safe && NOTES.some(n=>num(c.safe[n]))) h += `<div class="muted" style="margin-top:6px">الخزنة: ${NOTES.filter(n=>num(c.safe[n])).map(n=>`${n}×${num(c.safe[n])}`).join(' • ')}${num(c.safe.extra)?' • فكة '+fmt(num(c.safe.extra)):''}</div>`;
   h += `<div class="totalbar" style="position:static"><span>الإجمالي</span><b>${M(c.total)}</b></div>`;
   if(c.opening) h += `<h3>⚖️ العجز</h3>` + deficitBox(c);
-  else { h += closingHtml(c,false) + `<div class="btns"><button class="btn sm sec" onclick="copyText(closingText('${id}'))">${ic('copy','sm')} نسخ الملخص</button>${c===lastClosing()?`<button class="btn sm wa" onclick="waQueue('${id}')">${ic('send','sm')} ابعت للمستثمرين</button>`:''}<button class="btn sm sec" onclick="window.print()">طباعة</button></div>`; }
+  else { h += closingHtml(c,false) + `<div class="btns"><button class="btn sm wa" onclick="waQueue('${id}')">${ic('send','sm')} ابعت للمستثمرين</button><button class="btn sm sec" onclick="copyText(closingText('${id}'))">${ic('copy','sm')} نسخ الملخص (ليك انت)</button><button class="btn sm sec" onclick="window.print()">طباعة</button></div>`; }
   if(c.note) h += `<p class="muted">ملاحظة: ${esc(c.note)}</p>`;
   openDlg((c.opening?'الجرد الافتتاحي • ':'جرد • ')+prettyDate(c.date), h);
 }
 function closingText(id){
   const c = DB.closings.find(x=>x.id===id), S = DB.settings;
-  return `*${S.shopName}* - جرد ${prettyDate(c.date)}\nالفترة: ${c.days} يوم\nإجمالي الجرد: ${money(c.total)}\nصافي الربح: ${money(c.profit)}\nنصيب ${S.operatorName}: ${money(c.operatorShare)}\nنصيب ${S.ownerName}: ${money(c.ownerShare)}\nللمستثمرين: ${money(c.pool)}\nربح الألف: ${money(c.perThousand)}\n${c.deficit>0.5?`العجز: ${money(c.deficit)} (${fmt(c.dpk)} على الألف)\n`:''}\n` + c.rows.map(r=>`${r.no}. ${r.name}: ${fmt(r.profit)}`).join('\n');
+  return `*${S.shopName}* - جرد ${prettyDate(c.date)}\nالفترة: ${c.days} يوم\nإجمالي الجرد: ${money(c.total)}\n(ملخص داخلي — مش للمستثمرين)\nالربح الحقيقي: ${money(c.profitAuto)}\nالربح اللي اتوزع: ${money(c.profit)}\nنصيب ${S.operatorName}: ${money(c.operatorShare)}\nنصيب ${S.ownerName}: ${money(c.ownerShare)}\nللمستثمرين: ${money(c.pool)}\nربح الألف: ${money(c.perThousand)}\n${c.deficit>0.5?`العجز: ${money(c.deficit)} (${fmt(c.dpk)} على الألف)\n`:''}\n` + c.rows.map(r=>`${r.no}. ${r.name}: ${fmt(r.profit)}`).join('\n');
 }
 
 /* =================== المزيد =================== */

@@ -203,6 +203,16 @@ dialog .x:focus,dialog .x:focus-visible{outline:none}
 .rcpt .rl:last-child{border:0} .rcpt .rl span{color:var(--muted)} .rcpt .rl b{white-space:nowrap}
 .rcpt .rft{text-align:center;padding:10px 16px 14px;font-size:12.5px;color:var(--muted);border-top:1px solid #eef1f6;margin-top:6px} .rcpt .rft b{color:var(--ink)}
 .rcpt .stamp{position:absolute;left:14px;top:96px;transform:rotate(-14deg);border:2px solid var(--rc);color:var(--rc);border-radius:10px;padding:1px 10px;font-weight:900;font-size:12.5px;opacity:.8;background:#fff}
+.jl{border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin-bottom:10px;background:var(--card)}
+.jl .jh{display:flex;align-items:center;gap:8px;margin-bottom:8px} .jl .jh b{font-size:15px} .jl .jh .btn{margin-inline-start:auto}
+.jg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.jg div{background:var(--card2);border-radius:12px;padding:7px 8px;min-width:0} .jg small{display:block;font-size:11px;color:var(--muted);line-height:1.4} .jg b{font-size:13.5px;white-space:nowrap}
+.jl details{margin-top:8px} .jl summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--limet);list-style:none;padding:4px 0} .jl summary::-webkit-details-marker{display:none}
+.jl .ir{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;border-bottom:1px solid #eef1f6} .jl .ir:last-child{border:0}
+.mx{overflow-x:auto;border:1px solid var(--line);border-radius:14px;-webkit-overflow-scrolling:touch}
+.mx table{font-size:12.5px;min-width:max-content} .mx th,.mx td{padding:7px 10px;white-space:nowrap;border-bottom:1px solid #eef1f6}
+.mx th{background:var(--card2);font-size:11.5px} .mx td:first-child,.mx th:first-child{white-space:normal;min-width:96px;max-width:118px;line-height:1.4;position:sticky;right:0;background:var(--card);z-index:1;box-shadow:-1px 0 0 var(--line)} .mx th:first-child{background:var(--card2)}
+.mx tr.tt td{font-weight:900;background:var(--card2)} .mx td.tot{font-weight:900;background:var(--lime-soft)}
 @keyframes rIn{from{opacity:0;transform:translateY(18px) scale(.96)}}
 .tl .ev::before{content:"";position:absolute;right:-17px;top:14px;width:10px;height:10px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 3px var(--card)}
 .tl .ev.r::before{background:var(--neg)} .tl .ev.a::before{background:var(--amberf)}
@@ -1453,7 +1463,7 @@ function viewJard(){
     <div id="jPrev"></div>
     <button class="btn block" id="jApprove" onclick="doClosing()">${ic('check','sm')} اعتماد الجرد</button>
     <button class="btn block ghost" onclick="ask('تمسح كل اللي كتبته في الجرد ده؟',{danger:true}).then(y=>{if(y){clearDraft();render()}})">مسح المسودة وابدأ من الأول</button></div>
-    <div class="card"><h2>📚 الجرود اللي فاتت</h2><div class="list">`;
+    <div class="card"><h2 style="display:flex;align-items:center">📚 الجرود اللي فاتت${DB.closings.length?`<button class="btn sm sec" style="margin-inline-start:auto" onclick="openJardLog()">السجل الكامل</button>`:''}</h2><div class="list">`;
   if(!DB.closings.length) h += `<div class="empty"><span class="e">🧮</span>مفيش جرود لسه</div>`;
   DB.closings.slice().reverse().forEach(c => h += `<div class="item" onclick="showClosing('${c.id}')"><span class="av">${ic('calc','sm')}</span><div class="grow"><b>${prettyDate(c.date)}</b><div class="muted">${c.opening?'افتتاحي':'ربح '+fmt(c.profit)+' • الألف بـ'+fmt(c.perThousand)}${c.deficit>0.5?' • <span class="neg">عجز '+fmt(c.deficit)+'</span>':''}</div></div><span class="end">${M(c.total)}</span></div>`);
   h += `</div>${DB.closings.length?`<div class="btns"><button class="btn sec" onclick="editLastClosing()">${ic('edit','sm')} تعديل آخر جرد</button><button class="btn sec" onclick="undoClosingAsk()">${ic('undo','sm')} إلغاء آخر جرد</button></div>`:''}</div>`;
@@ -1732,11 +1742,54 @@ function closingText(id){
   return `*${S.shopName}* - جرد ${prettyDate(c.date)}\nالفترة: ${c.days} يوم\nإجمالي الجرد: ${money(c.total)}\n(ملخص داخلي — مش للمستثمرين)\nالربح الحقيقي: ${money(c.profitAuto)}\nالربح اللي اتوزع: ${money(c.profit)}\nنصيب ${S.operatorName}: ${money(c.operatorShare)}\nنصيب ${S.ownerName}: ${money(c.ownerShare)}\nللمستثمرين: ${money(c.pool)}\nربح الألف: ${money(c.perThousand)}\n${c.deficit>0.5?`العجز: ${money(c.deficit)} (${fmt(c.dpk)} على الألف)\n`:''}\n` + c.rows.map(r=>`${r.no}. ${r.name}: ${fmt(r.profit)}`).join('\n');
 }
 
+/* =================== سجل الجرد =================== */
+const secSum = (c, k) => r2((c.items||[]).filter(i=>i.section===k).reduce((s,i)=>s+i.sign*i.amount,0));
+const capOfClosing = c => c.capAfter ?? r2(DB.investors.reduce((s,i)=>s+capitalOf(i.id,c.date),0));
+function openJardLog(mode){
+  mode = mode || 'months';
+  const cl = DB.closings.slice().reverse();
+  let h = `<div class="seg" id="jlSeg" style="margin-bottom:12px"><button data-v="months">كل شهر</button><button data-v="people">كل واحد طلعله كام</button></div>`;
+  if(!cl.length) h += `<div class="empty"><span class="e">🧮</span>مفيش جرود لسه</div>`;
+  else if(mode==='months'){
+    cl.forEach(c => {
+      const g = (t, v, cls='') => `<div><small>${t}</small><b class="${cls}">${v}</b></div>`;
+      const rows = (c.rows||[]).slice().sort((a,b)=>a.no-b.no);
+      h += `<div class="jl"><div class="jh"><span class="av" style="width:34px;height:34px">${ic('calc','sm')}</span><div><b>${prettyDate(c.date)}</b><div class="muted" style="font-size:12px">${c.opening?'الجرد الافتتاحي':c.days+' يوم'}</div></div>
+        <button class="btn sm sec" onclick="showClosing('${c.id}')">التفاصيل</button></div>
+        <div class="jg">${g('الجرد', M(c.total))}${g('رأس مال الناس', M(capOfClosing(c)))}${g('ديون لينا', M(secSum(c,'debtors')))}
+        ${c.opening?'':g('المكسب الحقيقي', M(c.profitAuto), c.profitAuto<0?'neg':'pos')+g('اللي اتوزع', M(c.profit), c.profit<0?'neg':'')+g('ربح الألف', M(c.perThousand))}</div>
+        ${c.opening?'':`<div class="ir" style="margin-top:6px"><span class="muted">${esc(DB.settings.operatorName)} • ${esc(DB.settings.ownerName)}</span><b>${M(c.operatorShare)} • ${M(c.ownerShare)}</b></div>`}
+        ${c.deficit>0.5?`<div class="ir"><span class="muted">العجز</span><b class="neg">${M(c.deficit)}</b></div>`:''}
+        ${c.opening||!rows.length?'':`<details><summary>👥 كل واحد طلعله كام (${rows.length}) ▾</summary>${rows.map(r=>`<div class="ir"><span>#${r.no} ${esc(r.name)}${r.excluded?' <span class="muted">(مش داخل)</span>':''}</span><b class="${r.profit<0?'neg':''}">${M(r.profit)}</b></div>`).join('')}</details>`}</div>`;
+    });
+  } else {
+    const cs = cl.filter(c=>!c.opening);
+    if(!cs.length) h += `<div class="empty">لسه مفيش جرد فيه أرباح</div>`;
+    else {
+      const ids = [...new Set(cs.flatMap(c=>(c.rows||[]).map(r=>r.investorId)))];
+      const ppl = ids.map(id => { const x = inv(id), r0 = cs.map(c=>(c.rows||[]).find(r=>r.investorId===id)).find(Boolean); return {id, no:x?x.no:r0.no, name:x?x.name:r0.name}; }).sort((a,b)=>a.no-b.no);
+      const mh = c => { const [y,m,d] = c.date.split('-').map(Number); return `${MONTHS[m-1]}<br><span class="muted">${y}</span>`; };
+      h += `<div class="mx"><table><tr><th>المستثمر</th><th class="n">الإجمالي</th>${cs.map(c=>`<th class="n">${mh(c)}</th>`).join('')}</tr>`;
+      ppl.forEach(p => {
+        const v = cs.map(c=>{ const r = (c.rows||[]).find(r=>r.investorId===p.id); return r ? r.profit : null; });
+        const tot = r2(v.reduce((s,x)=>s+(x||0),0));
+        h += `<tr onclick="showInvestor('${p.id}')" style="cursor:pointer"><td>#${p.no} ${esc(p.name)}</td><td class="n tot ${tot<0?'neg':''}">${M(tot)}</td>${v.map(x=>`<td class="n ${x<0?'neg':''}">${x===null?'<span class="muted">—</span>':M(x)}</td>`).join('')}</tr>`;
+      });
+      const colTot = cs.map(c=>r2((c.rows||[]).reduce((s,r)=>s+r.profit,0)));
+      h += `<tr class="tt"><td>الإجمالي</td><td class="n">${M(r2(colTot.reduce((a,b)=>a+b,0)))}</td>${colTot.map(x=>`<td class="n">${M(x)}</td>`).join('')}</tr></table></div>
+        <div class="muted" style="font-size:12px;margin-top:8px">اسحب الجدول يمين وشمال عشان تشوف كل الشهور. دوس على اسم أي مستثمر يفتح حسابه.</div>`;
+    }
+  }
+  openDlg('📚 سجل الجرد', h);
+  segInit('jlSeg', mode); const sg = document.getElementById('jlSeg'); sg.onchange = () => openJardLog(sg.dataset.v);
+}
+
 /* =================== المزيد =================== */
 function viewMore(){
   const S = DB.settings, lastBk = +localStorage.getItem(KEY+'_backupAt_ms')||0;
   const item = (icn, cls, t, s, on) => `<div class="mi st" onclick="${on}"><span class="ic ${cls}">${ic(icn)}</span><div class="grow"><b>${t}</b><small>${s}</small></div>${ic('go','sm')}</div>`;
   return `<div class="card menu" style="padding:6px">
+      ${item('calc','','سجل الجرد','كل شهر: الجرد والمكسب ورأس المال والديون وكل واحد طلعله كام','openJardLog()')}
       ${item('list','','سجل الحركات','كل الإيداعات والسحب والصرف','openLog()')}
       ${item('minus','r','فلوس خرجت مش من الشغل','سحب شخصي أو أي فلوس خرجت من المحل',"newTx('other_out')")}
       ${item('plus','','فلوس دخلت مش من الشغل','أي فلوس دخلت المحل مش من التحويلات',"newTx('other_in')")}

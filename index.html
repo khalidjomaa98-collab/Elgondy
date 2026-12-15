@@ -77,6 +77,42 @@
   @media print{nav,header,.btns,.btn{display:none!important}body,.card,dialog{padding:0;background:#fff;color:#000}}
   .brand{display:flex;align-items:center;gap:10px}.brand img{width:38px;height:38px;border-radius:10px}
   header h1 span{color:var(--red)}
+  .amber{color:var(--amber)} .amberbtn{background:var(--amber);color:#0d0f12}
+  .hint{background:var(--field);border-radius:10px;padding:10px;margin-top:8px;font-size:14px;line-height:1.8}
+  .hint:empty{display:none}
+  label.check{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px;margin-top:10px}
+  label.check input{width:auto}
+  .defbox{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:8px 0}
+  .defbox.bad{border-color:rgba(255,122,102,.5);background:rgba(255,122,102,.07)}
+  .defbox.good{border-color:rgba(126,224,138,.4);background:rgba(126,224,138,.06)}
+  .seg{display:flex;background:var(--field);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px;margin-bottom:8px}
+  .seg button{flex:1;border:0;background:none;color:var(--muted);font:inherit;font-size:13px;padding:8px 4px;border-radius:9px;cursor:pointer}
+  .seg button.on{background:var(--red);color:#0d0f12;font-weight:700}
+  .card.sec{padding:12px}
+  .sech{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:16px;margin-bottom:4px}
+  .sech b{color:var(--red)} .sech b.neg{color:var(--neg)}
+  .sech.small{font-size:14px;margin:12px 0 2px}
+  .sumline.sub{padding-inline-start:12px;font-size:14px}
+  .jrow{display:flex;gap:6px;margin-top:8px}
+  .jrow input{flex:1;min-width:0}
+  .jrow input.amt{flex:0 0 36%;direction:ltr;text-align:left}
+  .jrow .del{flex:0 0 36px;border:0;border-radius:10px;background:#252a32;color:var(--muted);font-size:18px;cursor:pointer}
+  .jrow .sign{flex:0 0 64px;border:0;border-radius:10px;background:rgba(198,242,78,.15);color:var(--red);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+  .jrow .sign.minus{background:rgba(255,122,102,.15);color:var(--neg)}
+  .notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:8px}
+  .note{background:var(--field);border:1px solid var(--line);border-radius:12px;padding:6px;text-align:center}
+  .note span{display:block;font-weight:900;color:var(--red);font-size:17px}
+  .note input{text-align:center;padding:6px;margin:4px 0}
+  .note small{color:var(--muted);font-size:12px;min-height:16px;display:block}
+  .totalbar{display:flex;justify-content:space-between;align-items:center;background:var(--red);color:#0d0f12;border-radius:12px;padding:10px 14px;margin:6px 0}
+  .totalbar b{font-size:22px;font-weight:900}
+  .ptk{display:flex;justify-content:space-between;align-items:center;border:2px solid var(--red);border-radius:12px;padding:10px 14px;margin:10px 0}
+  .ptk b{font-size:26px;font-weight:900;color:var(--red)}
+  .steps{line-height:2;margin:0;padding-inline-start:22px}
+  .steps li.done{color:var(--muted);text-decoration:line-through}
+  .steps li.done::marker{content:"✅ "}
+  .who{display:flex;gap:10px;align-items:center}
+  .no{flex:0 0 34px;height:34px;border-radius:50%;background:var(--red);color:#0d0f12;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:14px}
 </style>
 </head>
 <body>
@@ -98,14 +134,35 @@
 'use strict';
 /* =================== التخزين =================== */
 const KEY = 'elgondy_investors_v1';
+const SECTIONS = [
+  {k:'debtors',     t:'ديون لينا عند الناس',  icon:'🧾', hint:'اسم الشخص والمبلغ اللي عليه للمحل'},
+  {k:'banks',       t:'حسابات بنكية',          icon:'🏦', hint:'كل حساب لوحده'},
+  {k:'instapay',    t:'أرصدة انستا باي',       icon:'⚡', hint:'كل حساب انستا باي لوحده'},
+  {k:'vodafone',    t:'أرصدة فودافون كاش',     icon:'📱', hint:'كل خط لوحده'},
+  {k:'installment', t:'شركات التقسيط',         icon:'🧩', hint:'كل شركة: رصيد لينا (+) أو دين علينا (−)', signed:true},
+  {k:'machines',    t:'مكن الدفع',             icon:'🖨️', hint:'فوري، سوبر باي، أمان، مصاري...'},
+  {k:'safe',        t:'الخزنة (نقدي)',         icon:'💵', safe:true},
+  {k:'payables',    t:'ديون على المحل',        icon:'📕', hint:'فلوس على المحل لحد برا المستثمرين (بتتطرح)', neg:true},
+  {k:'other',       t:'حاجات تانية',           icon:'➕', hint:'أي فلوس تانية تخص المحل'},
+];
+const SEC = Object.fromEntries(SECTIONS.map(s=>[s.k,s]));
+const NOTES = [200,100,50,20,10,5,1];
 const DEFAULT = () => ({
-  settings: { shopName: 'H-Cash', operatorName: 'المدير', ownerName: 'صاحب المحل', operatorPct: 0, ownerPct: 0, lossMode: 'distribute', jardDay: 15 },
+  settings: { shopName:'H-Cash', operatorName:'المدير', ownerName:'صاحب المحل', operatorPct:0, ownerPct:0, lossMode:'distribute', jardDay:15, minDays:5 },
   investors: [], txs: [], closings: [],
-  jardTemplate: ['خطوط فودافون كاش', 'انستا باي / حسابات بنكية', 'كاش في الدرج', 'فلوس ليك عند الناس (ديون)', 'رصيد كروت وشحن'],
+  jardTemplate: { machines:[{label:'فوري',sign:1},{label:'سوبر باي',sign:1}], vodafone:[{label:'خط 1',sign:1}], instapay:[{label:'انستا باي',sign:1}] },
 });
 let DB;
-function load(){ try{ DB = JSON.parse(localStorage.getItem(KEY)) || DEFAULT(); }catch(e){ DB = DEFAULT(); } DB.settings = Object.assign(DEFAULT().settings, DB.settings||{}); }
-function save(){ localStorage.setItem(KEY, JSON.stringify(DB)); localStorage.setItem(KEY+'_savedAt', new Date().toISOString()); }
+function load(){
+  try{ DB = JSON.parse(localStorage.getItem(KEY)) || DEFAULT(); }catch(e){ DB = DEFAULT(); }
+  DB.settings = Object.assign(DEFAULT().settings, DB.settings||{});
+  if(Array.isArray(DB.jardTemplate)) DB.jardTemplate = { other: DB.jardTemplate.map(l=>({label:l,sign:1})) };
+  DB.jardTemplate = DB.jardTemplate || {};
+  // ترقيم المستثمرين القدام
+  let n = Math.max(0, ...DB.investors.map(i=>i.no||0));
+  DB.investors.forEach(i => { if(!i.no) i.no = ++n; });
+}
+function save(){ localStorage.setItem(KEY, JSON.stringify(DB)); }
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 
 /* =================== أدوات =================== */
@@ -117,22 +174,23 @@ const dnum = s => { const [y,m,d] = s.split('-').map(Number); return Date.UTC(y,
 const daysBetween = (a,b) => dnum(b) - dnum(a);
 const esc = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const inv = id => DB.investors.find(i => i.id === id);
+const invName = i => i ? `#${i.no} ${i.name}` : '';
 function toast(m){ const t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 2200); }
-function num(v){ v = String(v||'').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,،\s]/g,''); return +v || 0; }
+function num(v){ v = String(v??'').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,،\s]/g,''); return +v || 0; }
 
 /* أنواع الحركات
    deposit   : المستثمر حط فلوس (كاش داخل)          -> يزود رأس المال
    withdraw  : المستثمر سحب من رأس ماله (كاش خارج)    -> يقلل رأس المال
    reinvest  : ربح اتضاف على رأس المال (مش كاش)       -> يزود رأس المال
-   loss      : نصيب خسارة اتخصم من رأس المال (مش كاش)
+   loss      : خصم من رأس المال (خسارة أو نصيب عجز) (مش كاش)
    profit_paid : صرف ربح للمستثمر (كاش خارج)
    partner_paid: صرف نصيب المدير/صاحب المحل (كاش خارج)
-   other_in / other_out : فلوس دخلت/خرجت مش من الشغل (مش ربح ولا خسارة) */
+   other_in / other_out : فلوس دخلت/خرجت مش من الشغل */
 const TX = {
   deposit:{t:'إيداع رأس مال', cash:+1, cap:+1},
   withdraw:{t:'سحب من رأس المال', cash:-1, cap:-1},
-  reinvest:{t:'ربح مضاف لرأس المال', cash:0, cap:+1},
-  loss:{t:'خصم خسارة', cash:0, cap:-1},
+  reinvest:{t:'ربح اتضاف لرأس المال', cash:0, cap:+1},
+  loss:{t:'خصم من رأس المال', cash:0, cap:-1},
   profit_paid:{t:'صرف ربح', cash:-1, cap:0},
   partner_paid:{t:'صرف نصيب شريك', cash:-1, cap:0},
   other_in:{t:'فلوس دخلت (مش من الشغل)', cash:+1, cap:0},
@@ -140,10 +198,11 @@ const TX = {
 };
 
 /* =================== الحسابات =================== */
-function capitalOf(id, upto){ // رأس المال لحد تاريخ معين (شامل)
+function capitalOf(id, upto){
   return r2(DB.txs.filter(t => t.investorId===id && (!upto || t.date<=upto)).reduce((s,t)=> s + TX[t.type].cap * t.amount, 0));
 }
-function dueProfit(id){ // ربح مستحق لسه ما اتصرفش
+function firstDeposit(id){ const d = DB.txs.filter(t=>t.investorId===id && t.type==='deposit').map(t=>t.date).sort()[0]; return d||''; }
+function dueProfit(id){
   let due = 0;
   DB.closings.forEach(c => (c.rows||[]).forEach(r => { if(r.investorId===id && r.mode==='cash' && r.profit>0) due += r.profit; }));
   DB.txs.forEach(t => { if(t.investorId===id && t.type==='profit_paid') due -= t.amount; });
@@ -157,32 +216,54 @@ function partnerDue(party){
 }
 const lastClosing = () => DB.closings[DB.closings.length-1];
 const openTxs = upto => DB.txs.filter(t => !t.closingId && t.date <= upto);
+const totalCapital = () => r2(DB.investors.reduce((s,i)=>s+capitalOf(i.id),0));
+/* عجز الألف حسب آخر جرد (موجب = عجز، سالب = فايض) */
+const deficitPerK = () => { const c = lastClosing(); return c ? (c.dpk||0) : 0; };
+const deficitShare = (id, amount) => r2(Math.max(0, deficitPerK()) * (amount ?? capitalOf(id)) / 1000);
 
-/* حساب الجرد الجديد (من غير ما يتحفظ) */
-function computeClosing(date, total, overrideProfit){
+/* العجز: المفروض يكون موجود (رأس مال الناس + أرباحهم اللي ما اتصرفتش + أنصبة الشركا) − الموجود فعلاً في الجرد */
+function deficitInfo(total, capAfter, extraDues){
+  const dues = r2(DB.investors.reduce((s,i)=>s+Math.max(0,dueProfit(i.id)),0) + Math.max(0,partnerDue('operator')) + Math.max(0,partnerDue('owner')) + (extraDues||0));
+  const obligations = r2(capAfter + dues);
+  const deficit = r2(obligations - total);
+  return { capAfter:r2(capAfter), dues, obligations, deficit, dpk: capAfter>0 ? r2(deficit / capAfter * 1000) : 0 };
+}
+
+/* حساب الجرد (من غير ما يتحفظ). ov = {mode:'auto'|'profit'|'ptk', value} */
+function computeClosing(date, total, ov){
   const S = DB.settings, prev = lastClosing();
-  if(!prev) return { opening:true, date, total };
-  const D = daysBetween(prev.date, date);
+  ov = ov || {mode:'auto'};
+  if(!prev){
+    const cap = DB.investors.reduce((s,i)=>s+capitalOf(i.id,date),0);
+    return Object.assign({ opening:true, date, total }, deficitInfo(total, cap, 0));
+  }
+  const D = daysBetween(prev.date, date), minDays = +S.minDays || 0;
   const txs = openTxs(date);
   const cashIn = txs.filter(t=>TX[t.type].cash>0).reduce((s,t)=>s+t.amount,0);
   const cashOut = txs.filter(t=>TX[t.type].cash<0).reduce((s,t)=>s+t.amount,0);
   const profitAuto = r2(total - prev.total - cashIn + cashOut);
-  const profit = (overrideProfit===null || overrideProfit===undefined || overrideProfit==='') ? profitAuto : r2(overrideProfit);
   const carryIn = r2(prev.carryOut || 0);
-  const effective = r2(profit + carryIn);
 
-  // أوزان رأس المال × الأيام
   const rows = DB.investors.filter(i => i.active !== false || capitalOf(i.id, date) > 0).map(i => {
-    const capStart = r2(DB.txs.filter(t => t.investorId===i.id && t.closingId && TX[t.type].cap).reduce((s,t)=>s+TX[t.type].cap*t.amount,0));
-    let weight = capStart * D;
+    const capStart = r2(DB.txs.filter(t => t.investorId===i.id && t.closingId).reduce((s,t)=>s+TX[t.type].cap*t.amount,0));
+    let weight = capStart * D, skipped = 0;
     txs.filter(t => t.investorId===i.id && TX[t.type].cap).forEach(t => {
-      const from = t.date < prev.date ? prev.date : t.date;
-      weight += TX[t.type].cap * t.amount * Math.max(0, daysBetween(from, date));
+      const from = t.date < prev.date ? prev.date : t.date, days = Math.max(0, daysBetween(from, date));
+      if(t.type==='deposit' && days <= minDays){ skipped += t.amount; return; } // إيداع جديد: ربحه يبدأ من الجرد الجاي
+      weight += TX[t.type].cap * t.amount * days;
     });
     const capEnd = r2(capStart + txs.filter(t=>t.investorId===i.id).reduce((s,t)=>s+TX[t.type].cap*t.amount,0));
-    return { investorId:i.id, name:i.name, mode:i.payoutMode||'cash', capStart, capEnd, weight:Math.max(0,weight), avgCap: D? Math.max(0,weight)/D : 0 };
+    weight = Math.max(0, weight);
+    return { investorId:i.id, no:i.no, name:i.name, mode:i.payoutMode||'reinvest', capStart, capEnd, weight, avgCap: D? r2(weight/D) : 0, skipped:r2(skipped) };
   });
-  const W = rows.reduce((s,r)=>s+r.weight,0);
+  const W = rows.reduce((s,r)=>s+r.weight,0), avgTotal = D ? W/D : 0;
+  const partPct = (+S.operatorPct + +S.ownerPct)/100;
+
+  let profit;
+  if(ov.mode==='profit') profit = r2(ov.value);
+  else if(ov.mode==='ptk') profit = r2((+ov.value * avgTotal / 1000) / Math.max(0.0001, 1 - partPct) - carryIn);
+  else profit = profitAuto;
+  const effective = r2(profit + carryIn);
 
   let operatorShare=0, ownerShare=0, pool=0, carryOut=0, isLoss=false;
   if(effective >= 0){
@@ -191,36 +272,37 @@ function computeClosing(date, total, overrideProfit){
     pool = r2(effective - operatorShare - ownerShare);
   } else {
     isLoss = true;
-    if(S.lossMode==='carry'){ carryOut = effective; pool = 0; }
-    else pool = effective; // الخسارة تتوزع على المستثمرين برأس مالهم
+    if(S.lossMode==='carry') carryOut = effective; else pool = effective;
   }
   if(W<=0 && pool!==0){ carryOut = r2(carryOut + pool); pool = 0; }
   rows.forEach(r => r.profit = W>0 ? r2(pool * r.weight / W) : 0);
-  // تصحيح فرق التقريب في آخر واحد
   const diff = r2(pool - rows.reduce((s,r)=>s+r.profit,0));
   if(diff && rows.length){ const big = rows.reduce((a,b)=> b.weight>a.weight?b:a); big.profit = r2(big.profit+diff); }
-  const avgTotal = D ? W/D : 0;
-  const perThousand = avgTotal>0 ? r2(pool / avgTotal * 1000) : 0;
-  return { date, prevDate:prev.date, days:D, total, prevTotal:prev.total, cashIn:r2(cashIn), cashOut:r2(cashOut), profitAuto, profit, carryIn, effective, operatorShare, ownerShare, pool, perThousand, carryOut, isLoss, rows, txCount:txs.length };
+  const perThousand = ov.mode==='ptk' && !isLoss ? r2(ov.value) : (avgTotal>0 ? r2(pool / avgTotal * 1000) : 0);
+
+  const capAfter = rows.reduce((s,r)=> s + r.capEnd + ((r.profit>0 && r.mode==='reinvest') || r.profit<0 ? r.profit : 0), 0);
+  const newDues = rows.reduce((s,r)=> s + (r.profit>0 && r.mode==='cash' ? r.profit : 0), 0) + operatorShare + ownerShare;
+  const di = deficitInfo(total, capAfter, newDues);
+  return Object.assign({ date, prevDate:prev.date, days:D, total, prevTotal:prev.total, cashIn:r2(cashIn), cashOut:r2(cashOut), profitAuto, profit, ovMode:ov.mode,
+    carryIn, effective, operatorShare, ownerShare, pool, perThousand, carryOut, isLoss, rows, prevDeficit: prev.deficit||0 }, di);
 }
 
-function commitClosing(date, items, overrideProfit, note){
-  const total = r2(items.reduce((s,i)=>s+i.amount,0));
-  const c = computeClosing(date, total, overrideProfit);
+function commitClosing(date, items, ov, note, safe){
+  const total = r2(items.reduce((s,i)=>s+i.sign*i.amount,0));
+  const c = computeClosing(date, total, ov);
   const id = uid();
-  const rec = Object.assign({ id, items, note:note||'', createdAt:new Date().toISOString(), overridden: !(overrideProfit===null||overrideProfit===undefined||overrideProfit==='') }, c);
+  const rec = Object.assign({ id, items, safe:safe||null, note:note||'', createdAt:new Date().toISOString() }, c);
+  openTxs(date).forEach(t => t.closingId = id);
   if(!c.opening){
-    openTxs(date).forEach(t => t.closingId = id);
-    // الربح اللي هيتضاف لرأس المال، أو الخسارة اللي هتتخصم
     c.rows.forEach(r => {
       if(r.profit > 0 && r.mode === 'reinvest') DB.txs.push({id:uid(), investorId:r.investorId, type:'reinvest', amount:r.profit, date, note:'ربح جرد '+date, closingId:null, genBy:id});
       if(r.profit < 0) DB.txs.push({id:uid(), investorId:r.investorId, type:'loss', amount:-r.profit, date, note:'خسارة جرد '+date, closingId:null, genBy:id});
     });
-  } else {
-    DB.txs.filter(t=>!t.closingId && t.date<=date).forEach(t => t.closingId = id);
   }
   DB.closings.push(rec);
-  DB.jardTemplate = items.map(i=>i.label);
+  // افتكر أسماء البنود للجرد الجاي
+  const tpl = {}; items.forEach(i => { if(i.section==='safe') return; (tpl[i.section] = tpl[i.section]||[]).push({label:i.label, sign:i.sign}); });
+  DB.jardTemplate = tpl;
   save();
   return rec;
 }
@@ -248,42 +330,55 @@ function nextJardDate(){
   if(n.getDate() > day){ m++; if(m>11){m=0;y++;} }
   return y+'-'+String(m+1).padStart(2,'0')+'-'+String(day).padStart(2,'0');
 }
+function deficitBox(c, compact){
+  if(!c || c.deficit===undefined) return '';
+  const d = c.deficit, isDef = d > 0.5, isSur = d < -0.5;
+  return `<div class="defbox ${isDef?'bad':isSur?'good':''}">
+    <div class="sumline"><span>المفروض يكون موجود <small class="muted">(رأس مال الناس + أرباح وأنصبة ما اتصرفتش)</small></span><b>${money(c.obligations)}</b></div>
+    <div class="sumline"><span>الموجود فعلاً في الجرد</span><b>${money(c.total)}</b></div>
+    <div class="sumline"><span>${isDef?'🔻 العجز':isSur?'🔺 فايض':'✅ مظبوط'}</span><b class="big ${isDef?'neg':isSur?'pos':''}">${money(Math.abs(d))}</b></div>
+    ${isDef?`<div class="sumline"><span>العجز على كل ألف</span><b class="neg">${money(c.dpk)}</b></div>`:''}
+    ${!compact && isDef?`<p class="muted" style="margin:6px 0 0">يعني لو كل الناس سحبت فلوسها النهارده، كل واحد هيتخصم منه ${fmt(c.dpk)} ج على كل ألف. نصيب كل واحد في صفحته.</p>`:''}
+    ${!compact && isSur?`<p class="muted" style="margin:6px 0 0">في فلوس زيادة عن حق المستثمرين (غالباً فلوسك انت أو ربح لسه ما اتوزعش).</p>`:''}
+  </div>`;
+}
 
+/* ---------- الرئيسية ---------- */
 function renderHome(){
   const act = DB.investors.filter(i=>i.active!==false);
-  const totalCap = r2(DB.investors.reduce((s,i)=>s+capitalOf(i.id),0));
+  const totalCap = totalCapital();
   const totalDue = r2(DB.investors.reduce((s,i)=>s+Math.max(0,dueProfit(i.id)),0));
   const lc = lastClosing(), S = DB.settings;
   let h = '';
   if(!DB.investors.length || !DB.closings.length){
     h += `<div class="card"><h2>👋 أهلاً! ابدأ كده:</h2>
-      <ol style="line-height:2;margin:0;padding-inline-start:20px">
-        <li>من <b>الإعدادات</b>: اكتب اسم المحل ونسبتك ونسبة صاحب المحل. ${S.operatorPct||S.ownerPct?'✅':''}</li>
-        <li>من <b>المستثمرين</b>: ضيف كل واحد ورأس ماله الحالي. ${DB.investors.length?'✅':''}</li>
-        <li>من <b>الجرد</b>: اعمل <b>الجرد الافتتاحي</b> (إجمالي الفلوس اللي معاك النهارده). ده نقطة البداية اللي هيتحسب منها الربح. ${DB.closings.length?'✅':''}</li>
-        <li>كل يوم ${S.jardDay}: اعمل جرد جديد والبرنامج يحسب الربح ويقسمه.</li>
+      <ol class="steps">
+        <li class="${S.operatorPct||S.ownerPct?'done':''}">من <b>الإعدادات</b> اكتب نسبتك ونسبة صاحب المحل.</li>
+        <li class="${DB.investors.length?'done':''}">من <b>المستثمرين</b> ضيف كل واحد: اسمه ورقمه والمبلغ اللي حطه وتاريخه.</li>
+        <li class="${DB.closings.length?'done':''}">من <b>الجرد</b> اعمل <b>الجرد الافتتاحي</b> بكل الفلوس اللي معاك النهارده. ده نقطة البداية.</li>
+        <li>كل يوم ${S.jardDay} اعمل جرد جديد، والبرنامج يحسب الربح ويقسمه ويطلعلك العجز.</li>
       </ol></div>`;
   }
   h += `<div class="stats">
     <div class="stat hero"><span>إجمالي رأس مال المستثمرين</span><b>${money(totalCap)}</b></div>
     <div class="stat"><span>عدد المستثمرين</span><b>${act.length}</b></div>
-    <div class="stat"><span>أرباح مستحقة لسه ما اتصرفتش</span><b class="${totalDue>0?'neg':''}">${money(totalDue)}</b></div>
     <div class="stat"><span>الجرد الجاي</span><b>${nextJardDate()}</b></div>
+    <div class="stat"><span>ربح الألف آخر جرد</span><b>${lc&&!lc.opening?money(lc.perThousand):'—'}</b></div>
+    <div class="stat"><span>أرباح لسه ما اتصرفتش</span><b class="${totalDue>0?'amber':''}">${money(totalDue)}</b></div>
   </div>`;
+  if(lc) h += `<div class="card" style="margin-top:12px"><h2>⚖️ العجز حسب آخر جرد (${lc.date})</h2>${deficitBox(lc)}</div>`;
   if(lc && !lc.opening){
-    h += `<div class="card" style="margin-top:12px"><h2>آخر جرد (${lc.date})</h2>
+    h += `<div class="card"><h2>آخر جرد (${lc.date})</h2>
       <div class="sumline"><span>صافي الربح</span><b class="${lc.profit<0?'neg':'pos'}">${money(lc.profit)}</b></div>
-      <div class="sumline"><span>ربح الألف جنيه</span><b>${money(lc.perThousand)}</b></div>
       <div class="sumline"><span>نصيب ${esc(S.operatorName)}</span><b>${money(lc.operatorShare)}</b></div>
       <div class="sumline"><span>نصيب ${esc(S.ownerName)}</span><b>${money(lc.ownerShare)}</b></div>
+      <div class="sumline"><span>للمستثمرين</span><b>${money(lc.pool)}</b></div>
       <div class="btns"><button class="btn sec sm" onclick="showClosing('${lc.id}')">التفاصيل</button></div></div>`;
-  } else if(lc){
-    h += `<div class="card" style="margin-top:12px"><h2>الجرد الافتتاحي (${lc.date})</h2><div class="big">${money(lc.total)}</div><p class="muted">الجرد الجاي هيتحسب ربحه من الرقم ده.</p></div>`;
   }
   const dues = DB.investors.map(i=>({i,d:dueProfit(i.id)})).filter(x=>x.d>0);
   if(dues.length){
-    h += `<div class="card"><h2>أرباح لازم تتصرف</h2><div class="list">` + dues.map(x=>`
-      <div class="item" onclick="showInvestor('${x.i.id}')"><span>${esc(x.i.name)}</span><b>${money(x.d)}</b></div>`).join('') + `</div></div>`;
+    h += `<div class="card"><h2>💵 أرباح لازم تتصرف</h2><div class="list">` + dues.map(x=>`
+      <div class="item" onclick="showInvestor('${x.i.id}')"><span>${esc(invName(x.i))}</span><b>${money(x.d)}</b></div>`).join('') + `</div></div>`;
   }
   const pOp = partnerDue('operator'), pOw = partnerDue('owner');
   if(pOp>0 || pOw>0) h += `<div class="card"><h2>أنصبة الشركا اللي لسه في المحل</h2>
@@ -293,15 +388,18 @@ function renderHome(){
   $app.innerHTML = h;
 }
 
+/* ---------- المستثمرين ---------- */
 function renderInvestors(){
-  let h = `<div class="card"><div class="row"><input id="q" placeholder="🔍 دور بالاسم أو الرقم" oninput="filterInv()"><button class="btn" style="flex:0 0 auto" onclick="editInvestor()">+ مستثمر جديد</button></div></div>
+  const list = DB.investors.slice().sort((a,b)=>a.no-b.no);
+  let h = `<div class="card"><div class="row"><input id="q" placeholder="🔍 دور بالاسم أو الرقم أو التليفون" oninput="filterInv()"><button class="btn" style="flex:0 0 auto" onclick="editInvestor()">+ مستثمر</button></div>
+    <div class="muted" style="margin-top:8px">${list.length} مستثمر • إجمالي ${money(totalCapital())}</div></div>
   <div class="card"><div class="list" id="invList">`;
-  if(!DB.investors.length) h += `<p class="muted">لسه مفيش مستثمرين. دوس "+ مستثمر جديد".</p>`;
-  DB.investors.forEach(i => {
+  if(!list.length) h += `<p class="muted">لسه مفيش مستثمرين. دوس "+ مستثمر".</p>`;
+  list.forEach(i => {
     const cap = capitalOf(i.id), due = dueProfit(i.id);
-    h += `<div class="item" data-s="${esc((i.name+' '+(i.phone||'')).toLowerCase())}" onclick="showInvestor('${i.id}')">
-      <div><b>${esc(i.name)}</b>${i.payoutMode==='reinvest'?'<span class="tag re">بيضيف الربح</span>':'<span class="tag cash">بيقبض الربح</span>'}${i.active===false?'<span class="tag">موقوف</span>':''}
-      <div class="muted">${esc(i.phone||'')}${due>0?' • مستحق له '+money(due):''}</div></div>
+    h += `<div class="item" data-s="${esc((i.no+' '+i.name+' '+(i.phone||'')).toLowerCase())}" onclick="showInvestor('${i.id}')">
+      <div class="who"><span class="no">${i.no}</span><div><b>${esc(i.name)}</b>${i.payoutMode==='cash'?'<span class="tag cash">بيقبض</span>':'<span class="tag re">بيضيف</span>'}${i.active===false?'<span class="tag">خرج</span>':''}
+      <div class="muted">${esc(i.phone||'')}${firstDeposit(i.id)?' • من '+firstDeposit(i.id):''}${due>0?' • مستحق '+money(due):''}</div></div></div>
       <b>${money(cap)}</b></div>`;
   });
   $app.innerHTML = h + `</div></div>`;
@@ -309,50 +407,57 @@ function renderInvestors(){
 function filterInv(){ const q = document.getElementById('q').value.trim().toLowerCase(); document.querySelectorAll('#invList .item').forEach(e => e.style.display = e.dataset.s.includes(q)?'':'none'); }
 
 function editInvestor(id){
-  const i = id ? inv(id) : {name:'',phone:'',payoutMode:'cash',note:'',active:true};
+  const nextNo = Math.max(0, ...DB.investors.map(i=>i.no||0)) + 1;
+  const i = id ? inv(id) : {no:nextNo, name:'', phone:'', payoutMode:'reinvest', note:'', active:true};
   openDlg(id?'تعديل مستثمر':'مستثمر جديد', `
-    <label>الاسم</label><input id="fName" value="${esc(i.name)}">
-    <label>رقم الموبايل (للواتساب)</label><input id="fPhone" inputmode="tel" value="${esc(i.phone||'')}" placeholder="01xxxxxxxxx">
-    <label>الربح الشهري</label><select id="fMode"><option value="cash" ${i.payoutMode!=='reinvest'?'selected':''}>بيقبضه كاش</option><option value="reinvest" ${i.payoutMode==='reinvest'?'selected':''}>بيتضاف على رأس ماله</option></select>
-    ${id?'':`<div class="row"><div><label>رأس المال اللي حاطه</label><input id="fCap" inputmode="decimal" placeholder="0"></div><div><label>من تاريخ</label><input id="fDate" type="date" value="${(lastClosing()||{}).date||today()}"></div></div>
-    <p class="muted">لو المستثمر حاطط فلوسه من قبل الجرد الافتتاحي، خلي التاريخ نفس يوم الجرد الافتتاحي أو قبله.</p>`}
-    ${id?`<label>الحالة</label><select id="fAct"><option value="1" ${i.active!==false?'selected':''}>شغال</option><option value="0" ${i.active===false?'selected':''}>موقوف (خرج)</option></select>`:''}
+    <div class="row"><div style="flex:0 0 80px"><label>رقم</label><input id="fNo" inputmode="numeric" value="${i.no}"></div><div><label>الاسم</label><input id="fName" value="${esc(i.name)}"></div></div>
+    <label>رقم التليفون</label><input id="fPhone" inputmode="tel" value="${esc(i.phone||'')}" placeholder="01xxxxxxxxx">
+    <label>الربح الشهري</label><select id="fMode"><option value="reinvest" ${i.payoutMode!=='cash'?'selected':''}>يتضاف على رأس ماله</option><option value="cash" ${i.payoutMode==='cash'?'selected':''}>بيقبضه كاش</option></select>
+    ${id?'':`<div class="row"><div><label>المبلغ اللي حطه</label><input id="fCap" inputmode="decimal" placeholder="0"></div><div><label>تاريخ الإيداع</label><input id="fDate" type="date" value="${today()}"></div></div>
+    <p class="muted">لو هو حاطط فلوسه من زمان، اكتب التاريخ الحقيقي. لو حاطط أكتر من مرة، ضيف الباقي بعدين من زرار "+ إيداع".</p>`}
+    ${id?`<label>الحالة</label><select id="fAct"><option value="1" ${i.active!==false?'selected':''}>شغال</option><option value="0" ${i.active===false?'selected':''}>خرج</option></select>`:''}
     <label>ملاحظات</label><textarea id="fNote" rows="2">${esc(i.note||'')}</textarea>
     <button class="btn block" onclick="saveInvestor('${id||''}')">حفظ</button>`);
 }
 function saveInvestor(id){
   const name = document.getElementById('fName').value.trim(); if(!name) return toast('اكتب الاسم');
-  const data = { name, phone:document.getElementById('fPhone').value.trim(), payoutMode:document.getElementById('fMode').value, note:document.getElementById('fNote').value.trim() };
+  const no = parseInt(num(document.getElementById('fNo').value)) || 0;
+  if(!no) return toast('اكتب رقم المستثمر');
+  if(DB.investors.some(x => x.no===no && x.id!==id)) return toast('الرقم ده مستخدم لمستثمر تاني');
+  const data = { no, name, phone:document.getElementById('fPhone').value.trim(), payoutMode:document.getElementById('fMode').value, note:document.getElementById('fNote').value.trim() };
   if(id){ Object.assign(inv(id), data, {active: document.getElementById('fAct').value==='1'}); }
   else {
     const i = Object.assign({id:uid(), active:true, createdAt:new Date().toISOString()}, data); DB.investors.push(i);
     const cap = num(document.getElementById('fCap').value);
-    if(cap>0) DB.txs.push({id:uid(), investorId:i.id, type:'deposit', amount:cap, date:document.getElementById('fDate').value||today(), note:'رأس مال أول', closingId:null});
+    if(cap>0) DB.txs.push({id:uid(), investorId:i.id, type:'deposit', amount:cap, date:document.getElementById('fDate').value||today(), note:'أول إيداع', closingId:null});
   }
   save(); closeDlg(); render(); toast('اتحفظ ✅');
 }
 
 function investorStatement(id){
-  const i = inv(id), S = DB.settings;
   const rows = [];
   DB.txs.filter(t=>t.investorId===id).forEach(t => rows.push({date:t.date, t:TX[t.type].t, amount:t.amount, sign: TX[t.type].cap || (t.type==='profit_paid'? -1:0), note:t.note, id:t.id, type:t.type, gen:!!t.genBy, locked:!!t.closingId}));
-  DB.closings.forEach(c => (c.rows||[]).forEach(r => { if(r.investorId===id) rows.push({date:c.date, t: r.profit>=0?'ربح الجرد':'خسارة الجرد', amount:r.profit, sign:0, note:`متوسط رأس المال ${fmt(r.avgCap)} • ربح الألف ${fmt(c.perThousand)}`, closing:true}); }));
+  DB.closings.forEach(c => (c.rows||[]).forEach(r => { if(r.investorId===id) rows.push({date:c.date, t: r.profit>=0?'ربح الجرد':'خسارة الجرد', amount:r.profit, sign:0,
+    note:`متوسط رأس المال ${fmt(r.avgCap)} • ربح الألف ${fmt(c.perThousand)}${r.skipped?` • ${fmt(r.skipped)} مش داخلين (إيداع جديد)`:''}`, closing:true}); }));
   rows.sort((a,b)=> a.date<b.date?-1:a.date>b.date?1:(a.closing?-1:1));
   return rows;
 }
 function showInvestor(id){
-  const i = inv(id), cap = capitalOf(id), due = dueProfit(id);
+  const i = inv(id), cap = capitalOf(id), due = dueProfit(id), share = deficitShare(id);
   const totalProfit = r2(DB.closings.reduce((s,c)=>s+((c.rows||[]).find(r=>r.investorId===id)||{profit:0}).profit,0));
   const rows = investorStatement(id);
-  let h = `<div class="sumline"><span>رأس المال الحالي</span><b>${money(cap)}</b></div>
-    <div class="sumline"><span>إجمالي الأرباح من الأول</span><b class="pos">${money(totalProfit)}</b></div>
-    <div class="sumline"><span>ربح مستحق لسه ما اتصرفش</span><b class="${due>0?'neg':''}">${money(due)}</b></div>
-    <div class="sumline"><span>الربح الشهري</span><b>${i.payoutMode==='reinvest'?'بيتضاف على رأس المال':'بيقبضه كاش'}</b></div>
+  let h = `<div class="stats" style="margin-bottom:10px">
+      <div class="stat hero"><span>رأس المال الحالي</span><b>${money(cap)}</b></div>
+      <div class="stat"><span>أرباحه من الأول</span><b class="pos">${money(totalProfit)}</b></div>
+      <div class="stat"><span>مستحق ما اتصرفش</span><b class="${due>0?'amber':''}">${money(due)}</b></div></div>
+    ${share>0?`<div class="defbox bad"><div class="sumline"><span>🔻 نصيبه من العجز (حسب آخر جرد)</span><b class="neg">${money(share)}</b></div>
+      <div class="sumline"><span>لو سحب كل فلوسه النهارده ياخد فعلياً</span><b>${money(cap-share+Math.max(0,due))}</b></div></div>`:''}
+    <div class="muted">📞 ${esc(i.phone||'—')} • الربح: ${i.payoutMode==='cash'?'بيقبضه كاش':'بيتضاف على رأس ماله'}</div>
     <div class="btns">
-      <button class="btn sm green" onclick="newTx('deposit','${id}')">+ إيداع</button>
-      <button class="btn sm" onclick="newTx('withdraw','${id}')">− سحب</button>
-      ${due>0?`<button class="btn sm" style="background:var(--amber);color:#0d0f12" onclick="newTx('profit_paid','${id}',${due})">صرف الربح (${fmt(due)})</button>`:''}
-      ${i.phone?`<a class="btn sm wa" target="_blank" href="${waLink(i.phone, statementText(id))}">إرسال كشف حساب واتساب</a>`:''}
+      <button class="btn sm" onclick="newTx('deposit','${id}')">+ إيداع</button>
+      <button class="btn sm danger" onclick="newTx('withdraw','${id}')">− سحب</button>
+      ${due>0?`<button class="btn sm amberbtn" onclick="newTx('profit_paid','${id}',${due})">صرف الربح (${fmt(due)})</button>`:''}
+      ${i.phone?`<a class="btn sm wa" target="_blank" href="${waLink(i.phone, statementText(id))}">واتساب</a>`:''}
       <button class="btn sm sec" onclick="copyText(statementText('${id}'))">نسخ الكشف</button>
       <button class="btn sm sec" onclick="editInvestor('${id}')">تعديل</button>
     </div>
@@ -362,14 +467,15 @@ function showInvestor(id){
       <td>${r.id && !r.gen && !r.locked?`<button class="btn sec sm" onclick="delTx('${r.id}','${id}')">🗑</button>`:''}</td></tr>`;
   });
   h += `</table>${i.note?`<p class="muted">ملاحظات: ${esc(i.note)}</p>`:''}`;
-  openDlg(i.name, h);
+  openDlg(invName(i), h);
 }
 function statementText(id){
   const i = inv(id), S = DB.settings, lc = lastClosing();
   const row = lc && (lc.rows||[]).find(r=>r.investorId===id);
-  let t = `*${S.shopName}*\nكشف حساب: ${i.name}\nالتاريخ: ${today()}\n`;
+  let t = `*${S.shopName}*\nكشف حساب: ${i.name} (رقم ${i.no})\nالتاريخ: ${today()}\n`;
   t += `رأس المال الحالي: ${money(capitalOf(id))}\n`;
-  if(row){ t += `\nجرد ${lc.date} (${lc.days} يوم):\nربح الألف: ${money(lc.perThousand)}\nمتوسط رأس مالك في الفترة: ${money(row.avgCap)}\n${row.profit>=0?'ربحك':'نصيبك من الخسارة'}: ${money(row.profit)}\n`;
+  if(row){ t += `\nجرد ${lc.date} (${lc.days} يوم):\nربح الألف: ${money(lc.perThousand)}\n${row.profit>=0?'ربحك':'نصيبك من الخسارة'}: ${money(row.profit)}\n`;
+    if(row.skipped) t += `(${money(row.skipped)} إيداع جديد، ربحهم يبدأ من الجرد الجاي)\n`;
     if(row.profit>0) t += row.mode==='reinvest' ? 'اتضاف على رأس مالك ✅\n' : 'هيتصرفلك كاش 💵\n'; }
   const due = dueProfit(id); if(due>0) t += `\nمستحق لك لسه: ${money(due)}\n`;
   const last = investorStatement(id).filter(r=>!r.closing).slice(-5);
@@ -382,34 +488,37 @@ function waLink(phone, text){
 }
 function copyText(t){ (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(()=>toast('اتنسخ ✅'), ()=>{ prompt('انسخ النص ده:', t); }); }
 
-/* ---- الحركات ---- */
+/* ---------- الحركات ---------- */
 function renderTxs(){
   let h = `<div class="card"><h2>تسجيل حركة</h2><div class="btns">
-    <button class="btn green" onclick="newTx('deposit')">+ إيداع مستثمر</button>
-    <button class="btn" onclick="newTx('withdraw')">− سحب مستثمر</button>
-    <button class="btn" style="background:var(--amber);color:#0d0f12" onclick="newTx('profit_paid')">صرف ربح مستثمر</button>
+    <button class="btn" onclick="newTx('deposit')">+ إيداع مستثمر</button>
+    <button class="btn danger" onclick="newTx('withdraw')">− سحب مستثمر</button>
+    <button class="btn amberbtn" onclick="newTx('profit_paid')">صرف ربح مستثمر</button>
     <button class="btn sec" onclick="newTx('partner_paid')">صرف نصيب شريك</button>
     <button class="btn sec" onclick="newTx('other_out')">فلوس خرجت مش من الشغل</button>
     <button class="btn sec" onclick="newTx('other_in')">فلوس دخلت مش من الشغل</button></div>
-    <p class="muted">مهم: أي فلوس بتدخل أو تخرج من المحل ومش من شغل التحويلات لازم تتسجل هنا، عشان حساب الربح في الجرد يطلع مظبوط. المصاريف العادية (إيجار، كهربا...) ما تتسجلش، هي بتنقص من الربح لوحدها.</p></div>
+    <p class="muted">أي فلوس بتدخل أو تخرج من المحل ومش من شغل التحويلات لازم تتسجل هنا، عشان حساب الربح يطلع مظبوط. المصاريف العادية زي الإيجار والكهربا ما تتسجلش، هي بتنقص من الربح لوحدها.</p></div>
   <div class="card"><h2>كل الحركات</h2><table><tr><th>التاريخ</th><th>البيان</th><th class="n">المبلغ</th><th></th></tr>`;
   const list = DB.txs.slice().sort((a,b)=> a.date<b.date?1:a.date>b.date?-1:0);
   if(!list.length) h += `<tr><td colspan="4" class="muted">مفيش حركات لسه</td></tr>`;
   list.forEach(t => {
-    const who = t.investorId ? (inv(t.investorId)||{}).name : (t.party==='operator'?DB.settings.operatorName:t.party==='owner'?DB.settings.ownerName:'');
+    const who = t.investorId ? invName(inv(t.investorId)) : (t.party==='operator'?DB.settings.operatorName:t.party==='owner'?DB.settings.ownerName:'');
     h += `<tr><td class="muted">${t.date}${t.closingId?' 🔒':''}</td><td>${TX[t.type].t}${who?' — <b>'+esc(who)+'</b>':''}${t.note?`<div class="muted">${esc(t.note)}</div>`:''}</td>
     <td class="n ${TX[t.type].cash<0||TX[t.type].cap<0?'neg':'pos'}">${fmt(t.amount)}</td><td>${!t.closingId&&!t.genBy?`<button class="btn sec sm" onclick="delTx('${t.id}')">🗑</button>`:''}</td></tr>`;
   });
-  $app.innerHTML = h + `</table><p class="muted">🔒 = حركة دخلت في جرد خلاص ومينفعش تتمسح (إلا لو لغيت الجرد).</p></div>`;
+  $app.innerHTML = h + `</table><p class="muted">🔒 = حركة دخلت في جرد خلاص ومينفعش تتمسح إلا لو لغيت الجرد.</p></div>`;
 }
 function newTx(type, investorId, amount){
   const needInv = ['deposit','withdraw','profit_paid'].includes(type);
-  const opts = DB.investors.map(i=>`<option value="${i.id}" ${i.id===investorId?'selected':''}>${esc(i.name)}</option>`).join('');
+  const opts = DB.investors.slice().sort((a,b)=>a.no-b.no).map(i=>`<option value="${i.id}" ${i.id===investorId?'selected':''}>${esc(invName(i))}</option>`).join('');
+  const dpk = deficitPerK();
   openDlg(TX[type].t, `
     ${needInv?`<label>المستثمر</label><select id="tInv" onchange="txHint('${type}')">${opts}</select>`:''}
     ${type==='partner_paid'?`<label>مين</label><select id="tParty" onchange="txHint('${type}')"><option value="operator">${esc(DB.settings.operatorName)}</option><option value="owner">${esc(DB.settings.ownerName)}</option></select>`:''}
-    <div class="row"><div><label>المبلغ</label><input id="tAmt" inputmode="decimal" value="${amount||''}"></div><div><label>التاريخ</label><input id="tDate" type="date" value="${today()}"></div></div>
-    <div id="tHint" class="muted"></div>
+    <div class="row"><div><label>${type==='withdraw'?'المبلغ اللي هيتشال من رأس ماله':'المبلغ'}</label><input id="tAmt" inputmode="decimal" value="${amount||''}" oninput="txHint('${type}')"></div><div><label>التاريخ</label><input id="tDate" type="date" value="${today()}"></div></div>
+    ${type==='withdraw'?`<button class="btn sec sm" style="margin-top:6px" onclick="document.getElementById('tAmt').value=capitalOf(document.getElementById('tInv').value);txHint('withdraw')">سحب كل رأس ماله</button>`:''}
+    ${type==='withdraw' && dpk>0?`<label class="check"><input type="checkbox" id="tDef" checked onchange="txHint('withdraw')"> اخصم نصيبه من العجز (${fmt(dpk)} ج على كل ألف)</label>`:''}
+    <div id="tHint" class="hint"></div>
     <label>ملاحظة</label><input id="tNote" placeholder="اختياري">
     <button class="btn block" onclick="saveTx('${type}')">حفظ</button>`);
   txHint(type);
@@ -417,165 +526,255 @@ function newTx(type, investorId, amount){
 function txHint(type){
   const el = document.getElementById('tHint'); if(!el) return;
   const iv = document.getElementById('tInv'), pt = document.getElementById('tParty');
-  if(iv && iv.value) el.textContent = type==='profit_paid' ? 'مستحق له: '+money(dueProfit(iv.value)) : 'رأس ماله الحالي: '+money(capitalOf(iv.value));
-  else if(pt) el.textContent = 'نصيبه اللي لسه في المحل: '+money(partnerDue(pt.value));
+  if(iv && iv.value){
+    if(type==='profit_paid') el.innerHTML = 'مستحق له: <b>'+money(dueProfit(iv.value))+'</b>';
+    else if(type==='withdraw'){
+      const amt = num(document.getElementById('tAmt').value), def = document.getElementById('tDef'), cut = def&&def.checked ? deficitShare(iv.value, amt) : 0;
+      el.innerHTML = `رأس ماله: <b>${money(capitalOf(iv.value))}</b>` + (amt? `<br>يتشال من رأس ماله: ${money(amt)}${cut?`<br>نصيبه من العجز: <b class="neg">− ${money(cut)}</b>`:''}<br>💵 يستلم فعلياً: <b class="big">${money(amt-cut)}</b>`:'');
+    }
+    else el.innerHTML = 'رأس ماله الحالي: <b>'+money(capitalOf(iv.value))+'</b>';
+  }
+  else if(pt) el.innerHTML = 'نصيبه اللي لسه في المحل: <b>'+money(partnerDue(pt.value))+'</b>';
 }
 function saveTx(type){
   const amount = num(document.getElementById('tAmt').value); if(amount<=0) return toast('اكتب مبلغ صحيح');
   const date = document.getElementById('tDate').value || today();
   const lc = lastClosing();
   if(lc && date < lc.date && !confirm('التاريخ ده قبل آخر جرد ('+lc.date+'). الحركة هتتحسب في الجرد الجاي. تكمل؟')) return;
-  const t = {id:uid(), type, amount, date, note:document.getElementById('tNote').value.trim(), closingId:null};
+  const note = document.getElementById('tNote').value.trim();
+  const t = {id:uid(), type, amount, date, note, closingId:null};
   const iv = document.getElementById('tInv'); if(iv){ if(!iv.value) return toast('ضيف مستثمر الأول'); t.investorId = iv.value; }
   const pt = document.getElementById('tParty'); if(pt) t.party = pt.value;
-  if(type==='withdraw' && amount > capitalOf(t.investorId, '9999') + 0.001) return toast('المبلغ أكبر من رأس ماله');
-  DB.txs.push(t); save(); closeDlg(); render(); toast('اتسجلت ✅');
+  if(type==='withdraw'){
+    if(amount > capitalOf(t.investorId) + 0.001) return toast('المبلغ أكبر من رأس ماله');
+    const def = document.getElementById('tDef'), cut = def && def.checked ? deficitShare(t.investorId, amount) : 0;
+    if(cut > 0){
+      t.amount = r2(amount - cut);
+      DB.txs.push({id:uid(), investorId:t.investorId, type:'loss', amount:cut, date, note:'نصيبه من العجز عند السحب', closingId:null, pair:t.id});
+    }
+  }
+  if(t.amount > 0) DB.txs.push(t);
+  save(); closeDlg(); render(); toast('اتسجلت ✅');
   if(t.investorId && TAB!=='txs') showInvestor(t.investorId);
 }
 function delTx(id, back){
   const t = DB.txs.find(x=>x.id===id); if(!t || t.closingId) return;
   if(!confirm('تمسح الحركة دي؟')) return;
-  DB.txs = DB.txs.filter(x=>x.id!==id); save(); render(); if(back) showInvestor(back); else closeDlg();
+  DB.txs = DB.txs.filter(x=>x.id!==id && x.pair!==id); save(); render(); if(back) showInvestor(back); else closeDlg();
 }
 
-/* ---- الجرد ---- */
-let jardItems = null;
+/* ---------- الجرد ---------- */
+let draft = null;
+const DRAFT_KEY = KEY + '_draft';
+function lastValues(){ // آخر رقم لكل بند في الجرد اللي فات
+  const m = {}, lc = lastClosing(); if(!lc) return m;
+  (lc.items||[]).forEach(i => m[(i.section||'other')+'|'+i.label] = i.amount); return m;
+}
+function newDraft(){
+  const d = { date: today(), sections:{}, safe:{extra:''}, ov:{mode:'auto', value:''}, note:'' };
+  SECTIONS.forEach(s => { if(!s.safe) d.sections[s.k] = (DB.jardTemplate[s.k]||[]).map(x=>({label:x.label, amount:'', sign:x.sign||(s.neg?-1:1)})); });
+  NOTES.forEach(n => d.safe[n] = '');
+  return d;
+}
+function loadDraft(){ if(draft) return; try{ draft = JSON.parse(localStorage.getItem(DRAFT_KEY)); }catch(e){} if(!draft || !draft.sections) draft = newDraft(); SECTIONS.forEach(s=>{ if(!s.safe && !draft.sections[s.k]) draft.sections[s.k]=[]; }); }
+function saveDraft(){ localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); }
+function clearDraft(){ draft = null; localStorage.removeItem(DRAFT_KEY); }
+const safeTotal = () => r2(NOTES.reduce((s,n)=>s+n*num(draft.safe[n]),0) + num(draft.safe.extra));
+const secTotal = k => SEC[k].safe ? safeTotal() : r2((draft.sections[k]||[]).reduce((s,r)=>s+r.sign*num(r.amount),0));
+const draftTotal = () => r2(SECTIONS.reduce((s,x)=>s+secTotal(x.k),0));
+function draftItems(){
+  const items = [];
+  SECTIONS.forEach(s => {
+    if(s.safe){ const t = safeTotal(); if(t) items.push({section:'safe', label:'نقدي في الخزنة', amount:t, sign:1}); return; }
+    (draft.sections[s.k]||[]).forEach(r => { if(r.label.trim() || num(r.amount)) items.push({section:s.k, label:r.label.trim()||s.t, amount:num(r.amount), sign:r.sign}); });
+  });
+  return items;
+}
+
 function renderJard(){
+  loadDraft();
   const lc = lastClosing(), opening = !lc;
-  if(!jardItems) jardItems = DB.jardTemplate.map(l => ({label:l, amount:''}));
-  let h = `<div class="card"><h2>${opening?'الجرد الافتتاحي':'جرد جديد'}</h2>
-    ${opening?`<div class="warn">ده أول جرد. اكتب كل الفلوس اللي في المحل النهارده (خطوط، انستا باي، كاش، ديون ليك...). مفيش ربح هيتحسب دلوقتي، الرقم ده هيبقى نقطة البداية.</div>`
-             :`<p class="muted">آخر جرد كان ${lc.date} بإجمالي <b>${money(lc.total)}</b>.</p>`}
-    <label>تاريخ الجرد</label><input id="jDate" type="date" value="${today()}" onchange="jardPreview()">
-    <h3>اكتب كل الفلوس اللي معاك</h3><div id="jItems"></div>
-    <button class="btn sec sm" onclick="jardItems.push({label:'',amount:''});drawItems()">+ بند جديد</button>
-    <div class="sumline" style="margin-top:10px"><span>إجمالي الجرد</span><b id="jTotal" class="big">0</b></div>
-    ${opening?'':`<label>صافي الربح (سيبه فاضي والبرنامج يحسبه، أو اكتب الرقم بتاعك)</label><input id="jOverride" inputmode="decimal" oninput="jardPreview()" placeholder="تلقائي">`}
-    <label>ملاحظة</label><input id="jNote">
+  let h = `<div class="card"><h2>${opening?'🧮 الجرد الافتتاحي':'🧮 جرد جديد'}</h2>
+    ${opening?`<div class="warn">ده أول جرد. اكتب كل الفلوس اللي في المحل النهارده. مفيش ربح هيتحسب دلوقتي، الرقم ده هيبقى نقطة البداية، وهيطلعلك لو في عجز من الأول.</div>`
+             :`<p class="muted">آخر جرد كان ${lc.date} بإجمالي <b>${money(lc.total)}</b>. الأرقام الرمادي في الخانات هي أرقام الجرد اللي فات.</p>`}
+    <label>تاريخ الجرد</label><input id="jDate" type="date" value="${draft.date}" onchange="draft.date=this.value;saveDraft();jardPreview()"></div>`;
+  const lv = lastValues();
+  SECTIONS.forEach(s => {
+    h += `<div class="card sec" id="sec_${s.k}"><div class="sech"><span>${s.icon} ${s.t}</span><b id="st_${s.k}" class="${s.neg?'neg':''}">${money(secTotal(s.k))}</b></div>`;
+    if(s.safe){
+      h += `<div class="notes">` + NOTES.map(n=>`<div class="note"><span>${n}</span><input inputmode="numeric" placeholder="عدد" value="${esc(draft.safe[n])}" oninput="draft.safe[${n}]=this.value;upd('safe')"><small id="nv_${n}">${num(draft.safe[n])?fmt(n*num(draft.safe[n])):''}</small></div>`).join('') + `</div>
+        <label>فكة / فلوس تانية في الخزنة (مبلغ)</label><input inputmode="decimal" value="${esc(draft.safe.extra)}" oninput="draft.safe.extra=this.value;upd('safe')">
+        ${lv['safe|نقدي في الخزنة']!==undefined?`<div class="muted">الجرد اللي فات: ${money(lv['safe|نقدي في الخزنة'])}</div>`:''}`;
+    } else {
+      h += `<div class="muted">${s.hint||''}</div><div id="rows_${s.k}"></div>
+        <div class="btns"><button class="btn sec sm" onclick="addRow('${s.k}')">+ إضافة</button>
+        ${(draft.sections[s.k]||[]).some(r=>lv[s.k+'|'+r.label]!==undefined)?`<button class="btn sec sm" onclick="copyLast('${s.k}')">نفس أرقام الجرد اللي فات</button>`:''}</div>`;
+    }
+    h += `</div>`;
+  });
+  h += `<div class="card"><div class="totalbar"><span>إجمالي الجرد</span><b id="jTotal">${money(draftTotal())}</b></div>
+    ${opening?'':`<label>الربح</label>
+      <div class="seg" id="ovSeg">
+        <button data-m="auto">تلقائي من الجرد</button><button data-m="profit">أكتب صافي الربح</button><button data-m="ptk">أكتب ربح الألف</button></div>
+      <input id="jOverride" inputmode="decimal" class="${draft.ov.mode==='auto'?'hidden':''}" value="${esc(draft.ov.value)}" oninput="draft.ov.value=this.value;saveDraft();jardPreview()" placeholder="">`}
+    <label>ملاحظة</label><input id="jNote" value="${esc(draft.note)}" oninput="draft.note=this.value;saveDraft()">
     <div id="jPrev"></div>
-    <button class="btn block green" onclick="doClosing()">✅ اعتماد الجرد</button></div>`;
+    <button class="btn block" onclick="doClosing()">✅ اعتماد الجرد</button>
+    <button class="btn sec block" onclick="if(confirm('تمسح كل اللي كتبته في الجرد ده؟')){clearDraft();render()}">مسح المسودة</button></div>`;
   h += `<div class="card"><h2>الجرود اللي فاتت</h2><div class="list">`;
   if(!DB.closings.length) h += `<p class="muted">مفيش جرود لسه.</p>`;
-  DB.closings.slice().reverse().forEach(c => h += `<div class="item" onclick="showClosing('${c.id}')"><div><b>${c.date}</b><div class="muted">${c.opening?'افتتاحي':'ربح '+money(c.profit)+' • الألف بـ'+fmt(c.perThousand)}</div></div><b>${money(c.total)}</b></div>`);
-  h += `</div>${DB.closings.length?`<button class="btn sec block" onclick="if(confirm('هتلغي آخر جرد وكل الأرباح اللي اتضافت منه. متأكد؟')){undoLastClosing();jardItems=null;render();toast('اتلغى')}">↩️ إلغاء آخر جرد</button>`:''}</div>`;
-  $app.innerHTML = h; drawItems();
+  DB.closings.slice().reverse().forEach(c => h += `<div class="item" onclick="showClosing('${c.id}')"><div><b>${c.date}</b><div class="muted">${c.opening?'افتتاحي':'ربح '+money(c.profit)+' • الألف بـ'+fmt(c.perThousand)}${c.deficit>0.5?' • <span class="neg">عجز '+fmt(c.deficit)+'</span>':''}</div></div><b>${money(c.total)}</b></div>`);
+  h += `</div>${DB.closings.length?`<button class="btn sec block" onclick="if(confirm('هتلغي آخر جرد وكل الأرباح اللي اتضافت منه. متأكد؟')){undoLastClosing();render();toast('اتلغى')}">↩️ إلغاء آخر جرد</button>`:''}</div>`;
+  $app.innerHTML = h;
+  SECTIONS.forEach(s => { if(!s.safe) drawRows(s.k); });
+  const seg = document.getElementById('ovSeg');
+  if(seg) seg.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.m===draft.ov.mode); b.onclick = () => { draft.ov.mode = b.dataset.m; saveDraft(); renderJard(); }; });
+  const ovi = document.getElementById('jOverride'); if(ovi) ovi.placeholder = draft.ov.mode==='ptk' ? 'ربح الألف جنيه، مثلاً 40' : 'صافي ربح الشهر';
+  jardPreview();
 }
-function drawItems(){
-  document.getElementById('jItems').innerHTML = jardItems.map((it,k)=>`<div class="row" style="margin-bottom:6px">
-    <input value="${esc(it.label)}" placeholder="البند" oninput="jardItems[${k}].label=this.value">
-    <input value="${esc(it.amount)}" inputmode="decimal" placeholder="المبلغ" style="flex:0 0 38%" oninput="jardItems[${k}].amount=this.value;jardPreview()">
-    <button class="btn sec sm" style="flex:0 0 auto" onclick="jardItems.splice(${k},1);drawItems()">×</button></div>`).join('');
+function drawRows(k){
+  const s = SEC[k], lv = lastValues();
+  document.getElementById('rows_'+k).innerHTML = (draft.sections[k]||[]).map((r,i)=>`<div class="jrow">
+    <input value="${esc(r.label)}" placeholder="${k==='debtors'?'اسم الشخص':'الاسم'}" oninput="draft.sections.${k}[${i}].label=this.value;saveDraft()">
+    <input value="${esc(r.amount)}" inputmode="decimal" class="amt" placeholder="${lv[k+'|'+r.label]!==undefined?fmt(lv[k+'|'+r.label]):'المبلغ'}" oninput="draft.sections.${k}[${i}].amount=this.value;upd('${k}')">
+    ${s.signed?`<button class="sign ${r.sign<0?'minus':''}" title="لينا / علينا" onclick="draft.sections.${k}[${i}].sign*=-1;saveDraft();drawRows('${k}');upd('${k}')">${r.sign<0?'علينا −':'لينا +'}</button>`:''}
+    <button class="del" onclick="draft.sections.${k}.splice(${i},1);saveDraft();drawRows('${k}');upd('${k}')">×</button></div>`).join('');
+}
+function addRow(k){ draft.sections[k].push({label:'', amount:'', sign:SEC[k].neg?-1:1}); saveDraft(); drawRows(k); const ins = document.querySelectorAll('#rows_'+k+' .jrow input:first-child'); ins[ins.length-1].focus(); }
+function copyLast(k){ const lv = lastValues(); draft.sections[k].forEach(r => { if(lv[k+'|'+r.label]!==undefined) r.amount = String(lv[k+'|'+r.label]); }); saveDraft(); drawRows(k); upd(k); }
+function upd(k){
+  saveDraft();
+  document.getElementById('st_'+k).textContent = money(secTotal(k));
+  if(k==='safe') NOTES.forEach(n => document.getElementById('nv_'+n).textContent = num(draft.safe[n])?fmt(n*num(draft.safe[n])):'');
+  document.getElementById('jTotal').textContent = money(draftTotal());
   jardPreview();
 }
 function jardPreview(){
-  const total = r2(jardItems.reduce((s,i)=>s+num(i.amount),0));
-  document.getElementById('jTotal').textContent = money(total);
-  const el = document.getElementById('jPrev'); if(!lastClosing()){ el.innerHTML=''; return; }
-  const date = document.getElementById('jDate').value;
-  if(date <= lastClosing().date){ el.innerHTML = `<div class="warn">تاريخ الجرد لازم يكون بعد آخر جرد (${lastClosing().date}).</div>`; return; }
+  const el = document.getElementById('jPrev'); if(!el) return;
+  const total = draftTotal(), date = draft.date, lc = lastClosing();
   if(!total){ el.innerHTML=''; return; }
-  const ov = document.getElementById('jOverride').value.trim();
-  const c = computeClosing(date, total, ov===''?null:num(ov));
-  el.innerHTML = closingHtml(c, true);
+  if(lc && date <= lc.date){ el.innerHTML = `<div class="warn">تاريخ الجرد لازم يكون بعد آخر جرد (${lc.date}).</div>`; return; }
+  const ov = draft.ov.mode!=='auto' && String(draft.ov.value).trim()!=='' ? {mode:draft.ov.mode, value:num(draft.ov.value)} : {mode:'auto'};
+  const c = computeClosing(date, total, ov);
+  if(c.opening){ el.innerHTML = `<h3>المعاينة</h3>` + deficitBox(c); return; }
+  const real = ov.mode==='auto' ? null : computeClosing(date, total, {mode:'auto'});
+  el.innerHTML = closingHtml(c, true, real);
 }
-function closingHtml(c, preview){
+function closingHtml(c, preview, real){
   const S = DB.settings;
+  const defUp = r2(c.deficit - (c.prevDeficit||0));
   let h = `<h3>${preview?'المعاينة':'الحساب'}</h3>
    <div class="sumline"><span>الفترة</span><b>${c.prevDate} ← ${c.date} (${c.days} يوم)</b></div>
    <div class="sumline"><span>الجرد ده − الجرد اللي فات</span><b>${money(c.total)} − ${money(c.prevTotal)}</b></div>
    <div class="sumline"><span>− فلوس دخلت مش من الشغل (إيداعات...)</span><b>${money(c.cashIn)}</b></div>
    <div class="sumline"><span>+ فلوس خرجت مش من الشغل (سحب، صرف أرباح...)</span><b>${money(c.cashOut)}</b></div>
-   <div class="sumline"><span>= صافي الربح ${c.overridden||c.profit!==c.profitAuto?'(مكتوب يدوي، المحسوب '+money(c.profitAuto)+')':''}</span><b class="${c.profit<0?'neg':'pos'}">${money(c.profit)}</b></div>
-   ${c.carryIn?`<div class="sumline"><span>خسارة مرحّلة من قبل</span><b class="neg">${money(c.carryIn)}</b></div>`:''}
+   <div class="sumline"><span>= الربح الحقيقي حسب الجرد</span><b class="${c.profitAuto<0?'neg':'pos'}">${money(c.profitAuto)}</b></div>
+   ${c.ovMode && c.ovMode!=='auto'?`<div class="sumline"><span>✍️ الربح اللي انت كتبته</span><b class="${c.profit<0?'neg':'pos'}">${money(c.profit)}</b></div>`:''}
+   ${c.carryIn?`<div class="sumline"><span>خسارة مترحّلة من قبل</span><b class="neg">${money(c.carryIn)}</b></div>`:''}
    <div class="sumline"><span>نصيب ${esc(S.operatorName)} (${c.isLoss?0:S.operatorPct}%)</span><b>${money(c.operatorShare)}</b></div>
    <div class="sumline"><span>نصيب ${esc(S.ownerName)} (${c.isLoss?0:S.ownerPct}%)</span><b>${money(c.ownerShare)}</b></div>
    <div class="sumline"><span>الباقي للمستثمرين</span><b>${money(c.pool)}</b></div>
-   <div class="sumline"><span>💰 ربح الألف جنيه (للشهر كامل)</span><b class="big">${money(c.perThousand)}</b></div>
+   <div class="ptk"><span>💰 ربح الألف</span><b>${money(c.perThousand)}</b></div>
+   ${real && Math.abs(real.perThousand - c.perThousand) > 0.01?`<div class="warn">ربح الألف الحقيقي حسب الجرد = <b>${money(real.perThousand)}</b>. ${c.perThousand>real.perThousand?'الرقم اللي كتبته أكبر من الحقيقي، والفرق هيزوّد العجز.':'الرقم اللي كتبته أقل من الحقيقي، والفرق هيفضل فايض في المحل.'}</div>`:''}
    ${c.carryOut?`<div class="warn">في خسارة ${money(c.carryOut)} هتترحّل وتتخصم من ربح الجرد الجاي.</div>`:''}
-   ${c.isLoss && !c.carryOut?`<div class="warn">في خسارة، وهتتخصم من رأس مال المستثمرين كل واحد على قده (ممكن تغير ده من الإعدادات).</div>`:''}
-   ${c.profit>0 && c.profit===c.profitAuto && c.total>0 && c.profit > c.prevTotal*0.25?`<div class="warn">الربح كبير بشكل غريب. اتأكد إن كل الإيداعات اتسجلت في "الحركات".</div>`:''}
-   <table><tr><th>المستثمر</th><th class="n">متوسط رأس المال</th><th class="n">الربح</th></tr>`;
-  c.rows.forEach(r => h += `<tr><td>${esc(r.name)}<span class="tag ${r.mode==='reinvest'?'re':'cash'}">${r.mode==='reinvest'?'يتضاف':'كاش'}</span></td><td class="n">${fmt(r.avgCap)}</td><td class="n ${r.profit<0?'neg':'pos'}">${fmt(r.profit)}</td></tr>`);
+   ${c.isLoss && !c.carryOut?`<div class="warn">في خسارة، وهتتخصم من رأس مال المستثمرين كل واحد على قده. ممكن تغيّر ده من الإعدادات.</div>`:''}
+   <h3>⚖️ العجز بعد الجرد ده</h3>${deficitBox(c, true)}
+   ${defUp > 0.5?`<div class="warn">🔻 العجز زاد ${money(defUp)} عن الجرد اللي فات (كان ${money(c.prevDeficit||0)}).</div>`:''}
+   ${defUp < -0.5 && (c.prevDeficit||0)>0?`<div class="ok">العجز قلّ ${money(-defUp)} عن الجرد اللي فات.</div>`:''}
+   <h3>توزيع الربح</h3><table><tr><th>المستثمر</th><th class="n">متوسط رأس المال</th><th class="n">الربح</th></tr>`;
+  c.rows.forEach(r => h += `<tr><td>#${r.no} ${esc(r.name)}<span class="tag ${r.mode==='cash'?'cash':'re'}">${r.mode==='cash'?'كاش':'يتضاف'}</span>${r.skipped?`<div class="muted">${fmt(r.skipped)} إيداع جديد مش داخل الشهر ده</div>`:''}</td><td class="n">${fmt(r.avgCap)}</td><td class="n ${r.profit<0?'neg':'pos'}">${fmt(r.profit)}</td></tr>`);
   return h + `</table>`;
 }
 function doClosing(){
-  const date = document.getElementById('jDate').value || today();
-  const items = jardItems.filter(i=>i.label.trim()||num(i.amount)).map(i=>({label:i.label.trim()||'بند', amount:num(i.amount)}));
-  const total = items.reduce((s,i)=>s+i.amount,0);
+  const date = draft.date || today(), items = draftItems(), total = draftTotal();
   if(!items.length || total<=0) return toast('اكتب مبالغ الجرد');
   const lc = lastClosing();
   if(lc && date <= lc.date) return toast('التاريخ لازم يكون بعد آخر جرد');
   if(lc && !DB.investors.length) return toast('ضيف المستثمرين الأول');
-  const ovEl = document.getElementById('jOverride'); const ov = ovEl && ovEl.value.trim()!=='' ? num(ovEl.value) : null;
+  const ov = draft.ov.mode!=='auto' && String(draft.ov.value).trim()!=='' ? {mode:draft.ov.mode, value:num(draft.ov.value)} : {mode:'auto'};
+  if(lc && draft.ov.mode!=='auto' && ov.mode==='auto') return toast('اكتب رقم الربح أو اختار "تلقائي"');
   if(!confirm(lc?'اعتماد الجرد وتوزيع الربح؟ (ممكن تلغيه بعدين لو في غلط)':'اعتماد الجرد الافتتاحي؟')) return;
-  const c = commitClosing(date, items, ov, document.getElementById('jNote').value.trim());
-  jardItems = null; render(); toast('اتعمد الجرد ✅'); if(!c.opening) showClosing(c.id);
+  const safe = Object.assign({}, draft.safe);
+  const c = commitClosing(date, items, ov, draft.note, safe);
+  clearDraft(); render(); toast('اتعمد الجرد ✅'); showClosing(c.id);
 }
 function showClosing(id){
   const c = DB.closings.find(x=>x.id===id);
-  let h = `<h3>بنود الجرد</h3>` + c.items.map(i=>`<div class="sumline"><span>${esc(i.label)}</span><b>${money(i.amount)}</b></div>`).join('') + `<div class="sumline"><span>الإجمالي</span><b>${money(c.total)}</b></div>`;
-  if(!c.opening){ h += closingHtml(c,false) + `<div class="btns"><button class="btn sm sec" onclick="copyText(closingText('${id}'))">نسخ ملخص الجرد</button><button class="btn sm sec" onclick="window.print()">طباعة</button></div>`;
+  let h = `<h3>بنود الجرد</h3>`;
+  const groups = {}; (c.items||[]).forEach(i => (groups[i.section||'other'] = groups[i.section||'other']||[]).push(i));
+  SECTIONS.forEach(s => { const g = groups[s.k]; if(!g) return;
+    h += `<div class="sech small"><span>${s.icon} ${s.t}</span><b>${money(g.reduce((a,i)=>a+i.sign*i.amount,0))}</b></div>` +
+      g.map(i=>`<div class="sumline sub"><span>${esc(i.label)}</span><b class="${i.sign<0?'neg':''}">${i.sign<0?'− ':''}${money(i.amount)}</b></div>`).join(''); });
+  if(c.safe && NOTES.some(n=>num(c.safe[n]))) h += `<div class="muted">الخزنة: ${NOTES.filter(n=>num(c.safe[n])).map(n=>`${n}×${num(c.safe[n])}`).join(' • ')}${num(c.safe.extra)?' • فكة '+fmt(num(c.safe.extra)):''}</div>`;
+  h += `<div class="totalbar"><span>الإجمالي</span><b>${money(c.total)}</b></div>`;
+  if(c.opening) h += `<h3>⚖️ العجز</h3>` + deficitBox(c);
+  else { h += closingHtml(c,false) + `<div class="btns"><button class="btn sm sec" onclick="copyText(closingText('${id}'))">نسخ ملخص الجرد</button><button class="btn sm sec" onclick="window.print()">طباعة</button></div>`;
     const withPhone = c.rows.filter(r=>inv(r.investorId)&&inv(r.investorId).phone);
-    if(withPhone.length) h += `<h3>ابعت لكل واحد ربحه</h3><div class="btns">` + withPhone.map(r=>`<a class="btn sm wa" target="_blank" href="${waLink(inv(r.investorId).phone, statementText(r.investorId))}">${esc(r.name)}</a>`).join('') + `</div><p class="muted">الرسالة بتطلع بآخر جرد اتعمل.</p>`;
+    if(withPhone.length && c===lastClosing()) h += `<h3>ابعت لكل واحد ربحه</h3><div class="btns">` + withPhone.map(r=>`<a class="btn sm wa" target="_blank" href="${waLink(inv(r.investorId).phone, statementText(r.investorId))}">${r.no}. ${esc(r.name)}</a>`).join('') + `</div>`;
   }
   if(c.note) h += `<p class="muted">ملاحظة: ${esc(c.note)}</p>`;
   openDlg((c.opening?'الجرد الافتتاحي ':'جرد ')+c.date, h);
 }
 function closingText(id){
   const c = DB.closings.find(x=>x.id===id), S = DB.settings;
-  return `*${S.shopName}* - جرد ${c.date}\nالفترة: ${c.days} يوم\nإجمالي الجرد: ${money(c.total)}\nصافي الربح: ${money(c.profit)}\nنصيب ${S.operatorName}: ${money(c.operatorShare)}\nنصيب ${S.ownerName}: ${money(c.ownerShare)}\nللمستثمرين: ${money(c.pool)}\nربح الألف: ${money(c.perThousand)}\n\n` + c.rows.map(r=>`${r.name}: ${fmt(r.profit)}`).join('\n');
+  return `*${S.shopName}* - جرد ${c.date}\nالفترة: ${c.days} يوم\nإجمالي الجرد: ${money(c.total)}\nصافي الربح: ${money(c.profit)}\nنصيب ${S.operatorName}: ${money(c.operatorShare)}\nنصيب ${S.ownerName}: ${money(c.ownerShare)}\nللمستثمرين: ${money(c.pool)}\nربح الألف: ${money(c.perThousand)}\n${c.deficit>0.5?`العجز: ${money(c.deficit)} (${fmt(c.dpk)} على الألف)\n`:''}\n` + c.rows.map(r=>`${r.no}. ${r.name}: ${fmt(r.profit)}`).join('\n');
 }
 
-/* ---- الإعدادات ---- */
+/* ---------- الإعدادات ---------- */
 function renderSettings(){
   const S = DB.settings, saved = localStorage.getItem(KEY+'_backupAt');
   $app.innerHTML = `<div class="card"><h2>بيانات المحل والنسب</h2>
     <label>اسم المحل</label><input id="sShop" value="${esc(S.shopName)}">
     <div class="row"><div><label>اسم اللي بيدير الشغل</label><input id="sOpN" value="${esc(S.operatorName)}"></div><div><label>نسبته من صافي الربح %</label><input id="sOpP" inputmode="decimal" value="${S.operatorPct}"></div></div>
     <div class="row"><div><label>اسم صاحب المحل</label><input id="sOwN" value="${esc(S.ownerName)}"></div><div><label>نسبته من صافي الربح %</label><input id="sOwP" inputmode="decimal" value="${S.ownerPct}"></div></div>
-    <label>يوم الجرد في الشهر</label><input id="sDay" type="number" min="1" max="28" value="${S.jardDay}">
+    <div class="row"><div><label>يوم الجرد في الشهر</label><input id="sDay" type="number" min="1" max="28" value="${S.jardDay}"></div>
+    <div><label>الإيداع اللي بقاله كام يوم أو أقل ما ياخدش ربح</label><input id="sMin" type="number" min="0" max="30" value="${S.minDays}"></div></div>
     <label>لو الشهر طلع خسران</label><select id="sLoss">
       <option value="distribute" ${S.lossMode!=='carry'?'selected':''}>تتخصم من رأس مال المستثمرين كل واحد على قده</option>
       <option value="carry" ${S.lossMode==='carry'?'selected':''}>تترحّل وتتخصم من ربح الشهر الجاي</option></select>
     <button class="btn block" onclick="saveSettings()">حفظ</button></div>
   <div class="card"><h2>🔐 نسخة احتياطية (مهم جداً)</h2>
-    <p class="muted">البيانات محفوظة على الموبايل ده بس. لو الموبايل ضاع أو اتمسح المتصفح، البيانات هتروح. نزّل نسخة احتياطية كل جرد وابعتها لنفسك على الواتساب أو الإيميل.</p>
+    <p class="muted">البيانات محفوظة على الموبايل ده بس. لو الموبايل ضاع أو اتمسح المتصفح، البيانات هتروح. نزّل نسخة بعد كل جرد وابعتها لنفسك على الواتساب.</p>
     <p class="muted">آخر نسخة: ${saved?new Date(saved).toLocaleString('ar-EG'):'<b class="neg">لسه ما اتعملتش</b>'}</p>
-    <div class="btns"><button class="btn green" onclick="exportData()">⬇️ تنزيل نسخة احتياطية</button>
-    <label class="btn sec" style="margin:0;color:var(--ink)">⬆️ استرجاع نسخة<input type="file" accept=".json,application/json" class="hidden" onchange="importData(this)"></label>
-    <button class="btn sec" onclick="exportCSV()">📊 تصدير إكسل (CSV)</button></div></div>
-  <div class="card"><h2>طريقة الحساب</h2><p class="muted" style="line-height:1.8">
-    <b>صافي الربح</b> = الجرد الحالي − الجرد اللي فات − الفلوس اللي دخلت مش من الشغل (إيداعات المستثمرين) + الفلوس اللي خرجت مش من الشغل (سحب، صرف أرباح، أنصبة).<br>
-    بعدها تتخصم نسبة ${esc(S.operatorName)} ونسبة ${esc(S.ownerName)}، والباقي يتقسم على المستثمرين على حسب <b>رأس المال × عدد الأيام</b>: اللي حط فلوسه في نص الشهر ياخد على قد الأيام اللي قعدتها.<br>
-    <b>ربح الألف</b> = اللي ألف جنيه كسبته لو كانت موجودة الشهر كله.</p></div>
-  <div class="card"><button class="btn sec block" onclick="if(prompt('اكتب: امسح')==='امسح'){localStorage.removeItem(KEY);load();jardItems=null;go('home');}">🗑 مسح كل البيانات</button></div>`;
+    <div class="btns"><button class="btn" onclick="exportData()">⬇️ تنزيل نسخة احتياطية</button>
+    <label class="btn sec" style="margin:0">⬆️ استرجاع نسخة<input type="file" accept=".json,application/json" class="hidden" onchange="importData(this)"></label>
+    <button class="btn sec" onclick="exportCSV()">📊 تصدير إكسل</button></div></div>
+  <div class="card"><h2>طريقة الحساب</h2><div class="muted" style="line-height:1.9">
+    <b>الربح</b> = الجرد ده − الجرد اللي فات − الفلوس اللي دخلت مش من الشغل (إيداعات) + الفلوس اللي خرجت مش من الشغل (سحب، صرف أرباح، أنصبة).<br>
+    بعدها تتشال نسبة ${esc(S.operatorName)} ونسبة ${esc(S.ownerName)}، والباقي يتقسم على المستثمرين حسب <b>رأس المال × عدد الأيام</b>.<br>
+    أي إيداع بقاله <b>${S.minDays} أيام أو أقل</b> يوم الجرد ما ياخدش ربح الشهر ده، وربحه يبدأ من الجرد اللي بعده.<br>
+    <b>ربح الألف</b> = اللي الألف جنيه كسبته لو كانت موجودة الشهر كله.<br>
+    <b>العجز</b> = المفروض يكون موجود (رأس مال كل الناس + أرباح وأنصبة ما اتصرفتش) − الموجود فعلاً في الجرد. لو كتبت ربح أكبر من الحقيقي، العجز بيزيد. ولما حد يسحب فلوسه، البرنامج يقولك نصيبه من العجز كام.</div></div>
+  <div class="card"><button class="btn sec block" onclick="if(prompt('اكتب: امسح')==='امسح'){localStorage.removeItem(KEY);clearDraft();load();go('home');}">🗑 مسح كل البيانات</button></div>`;
 }
 function saveSettings(){
   const S = DB.settings;
-  S.shopName = document.getElementById('sShop').value.trim(); S.operatorName = document.getElementById('sOpN').value.trim()||'المدير'; S.ownerName = document.getElementById('sOwN').value.trim()||'صاحب المحل';
+  S.shopName = document.getElementById('sShop').value.trim()||'H-Cash'; S.operatorName = document.getElementById('sOpN').value.trim()||'المدير'; S.ownerName = document.getElementById('sOwN').value.trim()||'صاحب المحل';
   S.operatorPct = num(document.getElementById('sOpP').value); S.ownerPct = num(document.getElementById('sOwP').value);
-  S.jardDay = Math.min(28, Math.max(1, parseInt(document.getElementById('sDay').value)||15)); S.lossMode = document.getElementById('sLoss').value;
-  if(S.operatorPct + S.ownerPct > 100) return toast('مجموع النسب أكبر من 100%');
+  S.jardDay = Math.min(28, Math.max(1, parseInt(document.getElementById('sDay').value)||15));
+  S.minDays = Math.min(30, Math.max(0, parseInt(document.getElementById('sMin').value)||0));
+  S.lossMode = document.getElementById('sLoss').value;
+  if(S.operatorPct + S.ownerPct >= 100) return toast('مجموع النسب لازم يكون أقل من 100%');
   save(); render(); toast('اتحفظ ✅');
 }
 function download(name, text, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text],{type})); a.download = name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 2000); }
-function exportData(){ download('backup-'+today()+'.json', JSON.stringify(DB,null,1), 'application/json'); localStorage.setItem(KEY+'_backupAt', new Date().toISOString()); setTimeout(render, 300); }
+function exportData(){ download('H-Cash-backup-'+today()+'.json', JSON.stringify(DB,null,1), 'application/json'); localStorage.setItem(KEY+'_backupAt', new Date().toISOString()); setTimeout(render, 300); }
 function importData(inp){
   const f = inp.files[0]; if(!f) return; const rd = new FileReader();
   rd.onload = () => { try{ const d = JSON.parse(rd.result); if(!d.investors||!d.txs||!d.closings) throw 0;
       if(!confirm('هتستبدل كل البيانات الحالية بالنسخة دي. متأكد؟')) return;
-      DB = d; DB.settings = Object.assign(DEFAULT().settings, DB.settings||{}); save(); jardItems=null; go('home'); toast('اترجعت ✅'); }
+      localStorage.setItem(KEY, JSON.stringify(d)); load(); clearDraft(); go('home'); toast('اترجعت ✅'); }
     catch(e){ toast('الملف ده مش نسخة صحيحة'); } };
   rd.readAsText(f);
 }
 function exportCSV(){
   const q = v => '"'+String(v??'').replace(/"/g,'""')+'"';
-  let csv = '﻿' + ['الاسم','الموبايل','رأس المال','مستحق','إجمالي الأرباح','طريقة الربح'].map(q).join(',') + '\n';
-  DB.investors.forEach(i => { const tp = DB.closings.reduce((s,c)=>s+((c.rows||[]).find(r=>r.investorId===i.id)||{profit:0}).profit,0);
-    csv += [i.name,i.phone,capitalOf(i.id),dueProfit(i.id),r2(tp),i.payoutMode==='reinvest'?'يتضاف':'كاش'].map(q).join(',')+'\n'; });
+  let csv = '﻿' + ['رقم','الاسم','التليفون','أول إيداع','رأس المال','مستحق','إجمالي الأرباح','نصيبه من العجز','الربح'].map(q).join(',') + '\n';
+  DB.investors.slice().sort((a,b)=>a.no-b.no).forEach(i => { const tp = DB.closings.reduce((s,c)=>s+((c.rows||[]).find(r=>r.investorId===i.id)||{profit:0}).profit,0);
+    csv += [i.no,i.name,i.phone,firstDeposit(i.id),capitalOf(i.id),dueProfit(i.id),r2(tp),deficitShare(i.id),i.payoutMode==='cash'?'كاش':'يتضاف'].map(q).join(',')+'\n'; });
   csv += '\n' + ['التاريخ','النوع','المستثمر','المبلغ','ملاحظة'].map(q).join(',') + '\n';
-  DB.txs.slice().sort((a,b)=>a.date<b.date?-1:1).forEach(t => csv += [t.date, TX[t.type].t, t.investorId?(inv(t.investorId)||{}).name:(t.party||''), t.amount, t.note].map(q).join(',')+'\n');
-  download('investors-'+today()+'.csv', csv, 'text/csv');
+  DB.txs.slice().sort((a,b)=>a.date<b.date?-1:1).forEach(t => csv += [t.date, TX[t.type].t, t.investorId?invName(inv(t.investorId)):(t.party||''), t.amount, t.note].map(q).join(',')+'\n');
+  download('H-Cash-'+today()+'.csv', csv, 'text/csv');
 }
 
 load(); render();

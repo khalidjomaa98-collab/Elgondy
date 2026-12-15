@@ -2078,7 +2078,7 @@ const SB_KEY = 'sb_publishable_VtYAuQbOlGJ2RvpX0-9TgQ_k6AqLQJv';
 const META_KEY = KEY + '_cloud';
 let sb = null, BOOK = null, ROLE = 'editor', USER = null, baseVer = 0, dirty = false, editSeq = 0, pushing = false, pushT = null, chan = null;
 const meta = () => { try{ return JSON.parse(localStorage.getItem(META_KEY))||{}; }catch(e){ return {}; } };
-const setMeta = () => localStorage.setItem(META_KEY, JSON.stringify({bookId:BOOK, ver:baseVer, dirty, email:USER&&USER.email}));
+const setMeta = () => localStorage.setItem(META_KEY, JSON.stringify({bookId:BOOK, ver:baseVer, dirty, role:ROLE, email:USER&&USER.email}));
 const hasData = d => d && ((d.investors||[]).length || (d.closings||[]).length || (d.debtors||[]).length);
 
 function syncState(s){
@@ -2086,8 +2086,10 @@ function syncState(s){
   const map = {ok:['متزامن ✓','ok'], saving:['بيحفظ…','saving'], offline:['مفيش نت، هيتحفظ لما النت يرجع','off'], error:['في مشكلة في الحفظ','off']};
   const [t,c] = map[s]||map.ok; el.className = 'sync '+c; el.title = t; el.dataset.t = t;
 }
+let ENTERING = false;
 function cloudMark(){ // بيتنده من save()
-  if(!sb || !BOOK) return;
+  if(!sb || !BOOK || ENTERING){ // لسه بيوصل للسيرفر: علّم إن في تعديل ما اترفعش عشان ما يضيعش
+    const m = meta(); if(m.bookId && !m.dirty){ m.dirty = true; localStorage.setItem(META_KEY, JSON.stringify(m)); } return; }
   dirty = true; editSeq++; setMeta(); syncState('saving');
   clearTimeout(pushT); pushT = setTimeout(push, 700);
 }
@@ -2182,8 +2184,11 @@ async function doLogin(){
   btn.disabled = false; btn.innerHTML = 'دخول';
 }
 async function enterBook(session){
+  ENTERING = true;
+  try{ return await enterBook_(session); } finally { ENTERING = false; }
+}
+async function enterBook_(session){
   USER = session.user; syncState('saving');
-  const m = meta();
   let bid = null;
   const mem = await sb.from('book_members').select('book_id,role').eq('user_id', USER.id).limit(1);
   if(mem.error) throw mem.error;
@@ -2191,6 +2196,7 @@ async function enterBook(session){
   else { const r = await sb.rpc('create_my_book', { book_name: DB.settings.shopName||'H-Cash' }); if(r.error) throw r.error; bid = r.data; ROLE = 'owner'; }
   BOOK = bid;
   const remote = await pull();
+  const m = meta();
   const localRaw = (()=>{ try{ return JSON.parse(localStorage.getItem(KEY)); }catch(e){ return null; } })();
   if(m.bookId === bid && m.dirty && remote.version === m.ver && localRaw){ // تعديلات اتعملت من غير نت
     load(localRaw); baseVer = remote.version; dirty = true; push();
@@ -2207,19 +2213,44 @@ async function enterBook(session){
   subscribe(); updHeader(); go(TAB||'home'); if(!dirty) syncState('ok');
   if(DB.settings.pin) lockNow();
 }
+const storedAuth = () => { try{ const v = JSON.parse(localStorage.getItem('hcash-auth')); return v && v.user ? v : null; }catch(e){ return null; } };
+async function reachable(){ try{ await Promise.race([fetch(SB_URL+'/auth/v1/health', {headers:{apikey:SB_KEY}}), new Promise((_,r)=>setTimeout(r,5000))]); return true; }catch(e){ return false; } }
+function openOffline(user){
+  const m = meta(); USER = user; BOOK = m.bookId; baseVer = m.ver||0; dirty = !!m.dirty; ROLE = m.role || ROLE;
+  document.getElementById('auth').classList.remove('show'); go(TAB||'home'); syncState('offline'); OFFLINE_BOOT = true;
+  if(DB.settings.pin) lockNow();
+}
+let OFFLINE_BOOT = false;
+async function backOnline(){
+  if(!sb) return;
+  if(OFFLINE_BOOT){ // فتحنا من غير نت: جدد الدخول وكمّل المزامنة عادي
+    let session = null; try{ ({ data:{ session } } = await sb.auth.getSession()); }catch(e){}
+    if(!session){ try{ const r = await sb.auth.refreshSession(); session = r.data && r.data.session; }catch(e){} }
+    if(!session){ if(navigator.onLine && await reachable()) showAuth('الدخول خلص، ادخل تاني بالباسورد'); return; }
+    OFFLINE_BOOT = false;
+    try{ await enterBook(session); }catch(e){ syncState('offline'); OFFLINE_BOOT = true; }
+    return;
+  }
+  syncState('saving'); checkRemote();
+}
 async function startCloud(){
   try{ sb = window.supabase.createClient(SB_URL, SB_KEY, { auth:{ persistSession:true, autoRefreshToken:true, storageKey:'hcash-auth' } }); }
   catch(e){ sb = null; }
   if(!sb){ showAuth('مش قادر يوصل للسيرفر'); return; }
-  const { data:{ session } } = await sb.auth.getSession();
+  sb.auth.onAuthStateChange((ev) => { if(ev==='SIGNED_OUT') showAuth(); });
+  const m = meta(), stored = storedAuth();
+  // مفيش نت خالص: افتح على طول باللي على الموبايل
+  if(!navigator.onLine && m.bookId && stored) return openOffline(stored.user);
+  let session = null;
+  try{ ({ data:{ session } } = await sb.auth.getSession()); }catch(e){}
+  // التوكن خلص والنت مش شغال: افتح باللي على الموبايل، والدخول يتجدد لوحده لما النت يرجع
+  if(!session && stored && m.bookId && (!navigator.onLine || !await reachable())) return openOffline(stored.user);
   if(!session) return showAuth();
   try{ await enterBook(session); }
-  catch(e){ // مفيش نت: كمل باللي متخزن على الموبايل
-    const m = meta();
-    if(m.bookId){ USER = session.user; BOOK = m.bookId; baseVer = m.ver||0; dirty = !!m.dirty; document.getElementById('auth').classList.remove('show'); go('home'); syncState('offline'); if(DB.settings.pin) lockNow(); }
+  catch(e){ // النت وقع وهو بيفتح
+    if(m.bookId) openOffline(session.user);
     else showAuth('مفيش نت. أول مرة لازم يكون في نت.');
   }
-  sb.auth.onAuthStateChange((ev) => { if(ev==='SIGNED_OUT') showAuth(); });
 }
 async function logout(){
   if(dirty && !await ask('في تعديلات لسه ما اتحفظتش على السيرفر', {danger:true, ok:'اخرج برضو', icon:'lock', sub:'لو خرجت هتضيع'})) return;
@@ -2227,9 +2258,10 @@ async function logout(){
   [KEY, META_KEY, KEY+'_draft', KEY+'_snaps', KEY+'_lastInv'].forEach(k=>localStorage.removeItem(k));
   BOOK = null; USER = null; load(); clearDraft(); closeDlg(); showAuth('خرجت ✅');
 }
-window.addEventListener('online', () => { syncState('saving'); checkRemote(); });
+window.addEventListener('online', () => backOnline());
+setInterval(() => { if(OFFLINE_BOOT && navigator.onLine && !document.hidden) backOnline(); }, 30000);
 window.addEventListener('offline', () => syncState('offline'));
-document.addEventListener('visibilitychange', () => { if(!document.hidden) checkRemote(); });
+document.addEventListener('visibilitychange', () => { if(!document.hidden) (OFFLINE_BOOT ? backOnline() : checkRemote()); });
 
 /* ---------- الحساب والأعضاء ---------- */
 async function openAccount(){

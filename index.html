@@ -372,7 +372,7 @@ const SECTIONS = [
 const SEC = Object.fromEntries(SECTIONS.map(s=>[s.k,s]));
 const NOTES = [200,100,50,20,10,5,1];
 const DEFAULT = () => ({
-  settings: { shopName:'H-Cash', operatorName:'هشام', ownerName:'صاحب المحل', operatorPct:0, ownerPct:0, lossMode:'distribute', jardDay:15, minDays:5, pin:'' },
+  settings: { shopName:'H-Cash', operatorName:'هشام', ownerName:'صاحب المحل', operatorPct:0, ownerPct:0, lossMode:'distribute', round:true, jardDay:15, minDays:5, pin:'' },
   investors: [], txs: [], closings: [], debtors: [], debtTx: [],
   jardTemplate: { machines:[{label:'فوري',sign:1},{label:'سوبر باي',sign:1}], vodafone:[{label:'خط 1',sign:1}], instapay:[{label:'انستا باي',sign:1}] },
 });
@@ -476,11 +476,11 @@ const openTxs = upto => DB.txs.filter(t => !t.closingId && t.date <= upto);
 const totalCapital = () => r2(DB.investors.reduce((s,i)=>s+capitalOf(i.id),0));
 /* عجز الألف حسب آخر جرد (موجب = عجز، سالب = فايض) */
 const deficitPerK = () => { const c = lastClosing(); return c ? (c.dpk||0) : 0; };
-const deficitShare = (id, amount) => r2(Math.max(0, deficitPerK()) * (amount ?? capitalOf(id)) / 1000);
+const deficitShare = (id, amount) => { const v = Math.max(0, deficitPerK()) * (amount ?? capitalOf(id)) / 1000; return DB.settings.round!==false ? Math.round(v) : r2(v); };
 
 /* العجز: المفروض يكون موجود (رأس مال الناس + أرباحهم اللي ما اتصرفتش + أنصبة الشركا) − الموجود فعلاً في الجرد */
 function deficitInfo(total, capAfter, extraDues){
-  const dues = r2(DB.investors.reduce((s,i)=>s+Math.max(0,dueProfit(i.id)),0) + Math.max(0,partnerDue('operator')) + Math.max(0,partnerDue('owner')) + (extraDues||0));
+  const dues = r2(DB.investors.reduce((s,i)=>s+Math.max(0,dueProfit(i.id)),0) + partnerDue('operator') + partnerDue('owner') + (extraDues||0));
   const obligations = r2(capAfter + dues);
   const deficit = r2(obligations - total);
   return { capAfter:r2(capAfter), dues, obligations, deficit, dpk: capAfter>0 ? r2(deficit / capAfter * 1000) : 0 };
@@ -501,6 +501,7 @@ function computeClosing(date, total, ov){
   const profitAuto = r2(total - prev.total - cashIn + cashOut);
   const carryIn = r2(prev.carryOut || 0);
 
+  const excl = ov.excl || [];
   const rows = DB.investors.filter(i => i.active !== false || capitalOf(i.id, date) > 0).map(i => {
     const capStart = r2(DB.txs.filter(t => t.investorId===i.id && t.closingId).reduce((s,t)=>s+TX[t.type].cap*t.amount,0));
     let weight = capStart * D, skipped = 0;
@@ -511,10 +512,13 @@ function computeClosing(date, total, ov){
     });
     const capEnd = r2(capStart + txs.filter(t=>t.investorId===i.id).reduce((s,t)=>s+TX[t.type].cap*t.amount,0));
     weight = Math.max(0, weight);
-    return { investorId:i.id, no:i.no, name:i.name, mode:i.payoutMode||'reinvest', capStart, capEnd, weight, avgCap: D? r2(weight/D) : 0, skipped:r2(skipped) };
+    const ex = excl.includes(i.id), avg = D ? r2(weight/D) : 0; if(ex) weight = 0;
+    return { investorId:i.id, no:i.no, name:i.name, mode:i.payoutMode||'reinvest', capStart, capEnd, weight, excluded:ex||undefined, exAvg:ex?avg:undefined, avgCap: D? r2(weight/D) : 0, skipped:r2(skipped) };
   });
   const W = rows.reduce((s,r)=>s+r.weight,0), avgTotal = D ? W/D : 0;
-  const partPct = (+S.operatorPct + +S.ownerPct)/100;
+  const noPart = ov.mode!=='auto' && ov.noPart;
+  const opPct = noPart ? 0 : +S.operatorPct, owPct = noPart ? 0 : +S.ownerPct;
+  const partPct = (opPct + owPct)/100, RND = S.round!==false ? (v => Math.round(v)) : r2;
 
   let profit;
   if(ov.mode==='profit') profit = r2(ov.value);
@@ -523,16 +527,18 @@ function computeClosing(date, total, ov){
   const effective = r2(profit + carryIn);
 
   let operatorShare=0, ownerShare=0, pool=0, carryOut=0, isLoss=false;
-  if(effective >= 0){
-    operatorShare = r2(effective * S.operatorPct/100);
-    ownerShare = r2(effective * S.ownerPct/100);
-    pool = r2(effective - operatorShare - ownerShare);
-  } else {
+  const split = () => { // هشام وصاحب المحل بياخدوا نسبتهم من الربح وبيشيلوا نفس النسبة من الخسارة
+    operatorShare = RND(effective * opPct/100);
+    ownerShare = RND(effective * owPct/100);
+    pool = r2(RND(effective) - operatorShare - ownerShare);
+  };
+  if(effective >= 0) split();
+  else {
     isLoss = true;
-    if(S.lossMode==='carry') carryOut = effective; else pool = effective;
+    if(S.lossMode==='carry') carryOut = effective; else split();
   }
   if(W<=0 && pool!==0){ carryOut = r2(carryOut + pool); pool = 0; }
-  rows.forEach(r => r.profit = W>0 ? r2(pool * r.weight / W) : 0);
+  rows.forEach(r => r.profit = W>0 ? RND(pool * r.weight / W) : 0);
   const diff = r2(pool - rows.reduce((s,r)=>s+r.profit,0));
   if(diff && rows.length){ const big = rows.reduce((a,b)=> b.weight>a.weight?b:a); big.profit = r2(big.profit+diff); }
   const perThousand = ov.mode==='ptk' && !isLoss ? r2(ov.value) : (avgTotal>0 ? r2(pool / avgTotal * 1000) : 0);
@@ -540,7 +546,7 @@ function computeClosing(date, total, ov){
   const capAfter = rows.reduce((s,r)=> s + r.capEnd + ((r.profit>0 && r.mode==='reinvest') || r.profit<0 ? r.profit : 0), 0);
   const newDues = rows.reduce((s,r)=> s + (r.profit>0 && r.mode==='cash' ? r.profit : 0), 0) + operatorShare + ownerShare;
   const di = deficitInfo(total, capAfter, newDues);
-  return Object.assign({ date, prevDate:prev.date, days:D, total, prevTotal:prev.total, cashIn:r2(cashIn), cashOut:r2(cashOut), profitAuto, profit, ovMode:ov.mode,
+  return Object.assign({ date, prevDate:prev.date, days:D, total, prevTotal:prev.total, cashIn:r2(cashIn), cashOut:r2(cashOut), profitAuto, profit, ovMode:ov.mode, noPart:noPart||undefined, opPct, owPct,
     carryIn, effective, operatorShare, ownerShare, pool, perThousand, carryOut, isLoss, rows, prevDeficit: prev.deficit||0 }, di);
 }
 
@@ -702,8 +708,10 @@ function viewHome(){
   if(dues.length) h += `<div class="card st" style="--i:${i++}"><h2>💵 أرباح لازم تتصرف <button class="btn sm amb act" onclick="payAllSheet()">صرف الكل</button></h2><div class="list">` +
     dues.map(o=>`<div class="item" onclick="showInvestor('${o.x.id}')"><span class="av">${o.x.no}</span><div class="grow name">${esc(o.x.name)}</div><span class="end amber">${M(o.d)}</span></div>`).join('') + `</div></div>`;
   const pOp = partnerDue('operator'), pOw = partnerDue('owner');
-  if(pOp>0 || pOw>0) h += `<div class="card st" style="--i:${i++}"><h2>🤝 أنصبة الشركا في المحل</h2>
-     <div class="sumline"><span>${esc(S.operatorName)}</span><b>${M(pOp)}</b></div><div class="sumline"><span>${esc(S.ownerName)}</span><b>${M(pOw)}</b></div>
+  const pl = v => v<0 ? `<b class="neg">عليه ${M(-v)}</b>` : `<b>${M(v)}</b>`;
+  if(pOp || pOw) h += `<div class="card st" style="--i:${i++}"><h2>🤝 أنصبة الشركا في المحل</h2>
+     <div class="sumline"><span>${esc(S.operatorName)}</span>${pl(pOp)}</div><div class="sumline"><span>${esc(S.ownerName)}</span>${pl(pOw)}</div>
+     ${pOp<0||pOw<0?`<div class="muted">"عليه" يعني نصيبه من الخسارة، وهيتخصم من نصيبه في الأرباح الجاية.</div>`:''}
      <div class="btns"><button class="btn sm sec" onclick="newTx('partner_paid')">تسجيل صرف نصيب</button></div></div>`;
   const recent = allEvents().slice(0,6);
   if(recent.length) h += `<div class="card st" style="--i:${i++}"><h2>🕑 آخر الحركات <button class="btn sm ghost act" onclick="openLog()">الكل</button></h2><div class="tl">` + recent.map(evHtml).join('') + `</div></div>`;
@@ -761,7 +769,7 @@ function viewInvestors(){
     const cap = capitalOf(x.id), due = dueProfit(x.id);
     h += `<div class="item st" style="--i:${Math.min(k,12)}" data-s="${esc((x.no+' '+x.name+' '+(x.phone||'')).toLowerCase())}" onclick="showInvestor('${x.id}')">
       <span class="av ${x.active===false?'r':''}">${x.no}</span>
-      <div class="grow"><div class="name">${esc(x.name)}${x.payoutMode==='cash'?'<span class="tag cash">بيقبض</span>':'<span class="tag re">بيضيف</span>'}${x.active===false?'<span class="tag">خرج</span>':''}</div>
+      <div class="grow"><div class="name">${esc(x.name)}${x.kind==='company'?'<span class="tag auto">شركة</span>':''}${x.payoutMode==='cash'?'<span class="tag cash">بيقبض</span>':'<span class="tag re">بيضيف</span>'}${x.active===false?'<span class="tag">خرج</span>':''}</div>
         <div class="muted">${firstDeposit(x.id)?'من '+prettyDate(firstDeposit(x.id)):''}${due>0?' • مستحق '+fmt(due):''}</div>
         <div class="bar"><i style="width:${Math.max(0,cap/tc*100)}%"></i></div></div>
       <span class="end">${M(cap)}</span></div>`;
@@ -772,17 +780,18 @@ function filterList(id){ const q = document.getElementById('q').value.trim().toL
 
 function editInvestor(id){
   const nextNo = Math.max(0, ...DB.investors.map(i=>i.no||0)) + 1;
-  const x = id ? inv(id) : {no:nextNo, name:'', phone:'', payoutMode:'reinvest', note:'', active:true};
+  const x = id ? inv(id) : {no:nextNo, name:'', phone:'', payoutMode:'reinvest', note:'', active:true, kind:'person'};
   openDlg(id?'تعديل مستثمر':'مستثمر جديد', `
     ${!id && canContacts()?`<button class="btn sec block" style="margin-top:0" onclick="pickContact('fName','fPhone')">${ic('contact','sm')} اختار من الأسماء اللي على الموبايل</button>`:''}
     <div class="row"><div style="flex:0 0 78px"><label class="l">رقم</label><input id="fNo" inputmode="numeric" value="${x.no}" style="text-align:center;font-weight:900"></div><div><label class="l">الاسم</label><input id="fName" value="${esc(x.name)}" autocomplete="off"></div></div>
+    <label class="l">النوع</label><div class="seg" id="fKindSeg"><button data-v="person">شخص</button><button data-v="company">شركة تقسيط</button></div>
     <label class="l">التليفون</label><input id="fPhone" inputmode="tel" value="${esc(x.phone||'')}" placeholder="01xxxxxxxxx" dir="ltr">
     <label class="l">الربح الشهري</label><div class="seg" id="fModeSeg"><button data-v="reinvest">يتضاف على رأس ماله</button><button data-v="cash">بيقبضه كاش</button></div>
     ${id?'':`<label class="l">المبلغ اللي حطه</label>${AMT('fCap','',CHIPS)}<label class="l">تاريخ الإيداع</label>${DATE('fDate')}`}
     ${id?`<label class="l">الحالة</label><div class="seg" id="fActSeg"><button data-v="1">شغال</button><button data-v="0">خرج</button></div>`:''}
     <label class="l">ملاحظات</label><input id="fNote" value="${esc(x.note||'')}" placeholder="اختياري">
     <button class="btn block" onclick="saveInvestor('${id||''}')">${ic('check','sm')} حفظ</button>`);
-  segInit('fModeSeg', x.payoutMode==='cash'?'cash':'reinvest'); if(id) segInit('fActSeg', x.active===false?'0':'1');
+  segInit('fModeSeg', x.payoutMode==='cash'?'cash':'reinvest'); segInit('fKindSeg', x.kind==='company'?'company':'person'); if(id) segInit('fActSeg', x.active===false?'0':'1');
   if(!id) setTimeout(()=>document.getElementById('fName').focus(), 350);
 }
 function segInit(id, val){ const s = document.getElementById(id); s.dataset.v = val; s.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.v===val); b.onclick = () => { s.dataset.v = b.dataset.v; s.querySelectorAll('button').forEach(o=>o.classList.toggle('on', o===b)); buzz(5); if(s.onchange) s.onchange(); }; }); }
@@ -791,7 +800,7 @@ function saveInvestor(id){
   const no = parseInt(num(document.getElementById('fNo').value)) || 0;
   if(!no) return toast('اكتب رقم المستثمر');
   if(DB.investors.some(x => x.no===no && x.id!==id)) return toast('الرقم ده مستخدم لمستثمر تاني');
-  const data = { no, name, phone:document.getElementById('fPhone').value.trim(), payoutMode:document.getElementById('fModeSeg').dataset.v, note:document.getElementById('fNote').value.trim() };
+  const data = { no, name, phone:document.getElementById('fPhone').value.trim(), payoutMode:document.getElementById('fModeSeg').dataset.v, kind:document.getElementById('fKindSeg').dataset.v, note:document.getElementById('fNote').value.trim() };
   let nid = id;
   if(id){ Object.assign(inv(id), data, {active: document.getElementById('fActSeg').dataset.v==='1'}); }
   else {
@@ -1119,13 +1128,22 @@ let draft = null;
 const DRAFT_KEY = KEY + '_draft';
 const openSecs = new Set(SECTIONS.map(s=>s.k));
 function lastValues(){ const m = {}, lc = lastClosing(); if(!lc) return m; (lc.items||[]).forEach(i => m[(i.section||'other')+'|'+i.label] = i.amount); return m; }
+function defaultExcl(){ // آخر قرار اتاخد لكل شركة في الجرد اللي فات
+  const lc = lastClosing(); return DB.investors.filter(i=>i.kind==='company' && lc && (lc.rows||[]).some(r=>r.investorId===i.id && r.excluded)).map(i=>i.id);
+}
+function exclBox(){
+  const cos = DB.investors.filter(i=>i.kind==='company' && (i.active!==false || capitalOf(i.id)>0));
+  if(!cos.length) return '';
+  return `<label class="l">شركات التقسيط تاخد ربح الشهر ده؟</label>` + cos.map(i=>`<label class="check"><input type="checkbox" ${draft.excl.includes(i.id)?'':'checked'} onchange="toggleExcl('${i.id}',this.checked)"> #${i.no} ${esc(i.name)} <span class="muted">(${M(capitalOf(i.id))})</span></label>`).join('');
+}
+function toggleExcl(id, on){ draft.excl = draft.excl.filter(x=>x!==id); if(!on) draft.excl.push(id); saveDraft(); jardPreview(); buzz(5); }
 function newDraft(){
-  const d = { date: today(), sections:{}, safe:{extra:''}, ov:{mode:'auto', value:''}, note:'' };
+  const d = { date: today(), sections:{}, safe:{extra:''}, ov:{mode:'auto', value:'', noPart:false}, excl:defaultExcl(), note:'' };
   SECTIONS.forEach(s => { if(!s.safe) d.sections[s.k] = (DB.jardTemplate[s.k]||[]).map(x=>({label:x.label, amount:'', sign:x.sign||(s.neg?-1:1)})); });
   NOTES.forEach(n => d.safe[n] = '');
   return d;
 }
-function loadDraft(){ if(draft) return; try{ draft = JSON.parse(localStorage.getItem(DRAFT_KEY)); }catch(e){} if(!draft || !draft.sections) draft = newDraft(); SECTIONS.forEach(s=>{ if(!s.safe && !draft.sections[s.k]) draft.sections[s.k]=[]; }); }
+function loadDraft(){ if(draft) return; try{ draft = JSON.parse(localStorage.getItem(DRAFT_KEY)); }catch(e){} if(!draft || !draft.sections) draft = newDraft(); if(!draft.excl) draft.excl = defaultExcl(); SECTIONS.forEach(s=>{ if(!s.safe && !draft.sections[s.k]) draft.sections[s.k]=[]; }); }
 function saveDraft(){ localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); }
 function clearDraft(){ draft = null; localStorage.removeItem(DRAFT_KEY); }
 const safeTotal = () => r2(NOTES.reduce((s,n)=>s+n*num(draft.safe[n]),0) + num(draft.safe.extra));
@@ -1167,7 +1185,9 @@ function viewJard(){
     <div class="card">
     ${opening?'':`<label class="l" style="margin-top:0">الربح</label>
       <div class="seg" id="ovSeg"><button data-v="auto">تلقائي من الجرد</button><button data-v="profit">صافي الربح</button><button data-v="ptk">ربح الألف</button></div>
-      <div id="ovWrap" style="${draft.ov.mode==='auto'?'display:none':''}"><input id="jOverride" class="amt" inputmode="decimal" value="${esc(draft.ov.value)}" placeholder="${draft.ov.mode==='ptk'?'ربح الألف جنيه، مثلاً 40':'صافي ربح الشهر'}"><div class="calc-out"></div></div>`}
+      <div id="ovWrap" style="${draft.ov.mode==='auto'?'display:none':''}"><input id="jOverride" class="amt" inputmode="decimal" value="${esc(draft.ov.value)}" placeholder="${draft.ov.mode==='ptk'?'ربح الألف جنيه، مثلاً 40':'صافي ربح الشهر'}"><div class="calc-out"></div>
+        ${(+DB.settings.operatorPct||+DB.settings.ownerPct)?`<label class="check"><input type="checkbox" id="jPart" ${draft.ov.noPart?'':'checked'}> ${esc(DB.settings.operatorName)} و${esc(DB.settings.ownerName)} ياخدوا نسبتهم من الربح ده</label>`:''}</div>
+      ${exclBox()}`}
     <label class="l">ملاحظة</label><input id="jNote" value="${esc(draft.note)}" placeholder="اختياري">
     <div id="jPrev"></div>
     <button class="btn block" onclick="doClosing()">${ic('check','sm')} اعتماد الجرد</button>
@@ -1188,7 +1208,8 @@ function afterJard(){
   if(seg){ segInit('ovSeg', draft.ov.mode); seg.onchange = () => { draft.ov.mode = seg.dataset.v; saveDraft();
       const w = document.getElementById('ovWrap'); w.style.display = draft.ov.mode==='auto'?'none':''; const i = document.getElementById('jOverride');
       i.placeholder = draft.ov.mode==='ptk'?'ربح الألف جنيه، مثلاً 40':'صافي ربح الشهر'; if(draft.ov.mode!=='auto') i.focus(); jardPreview(); };
-    document.getElementById('jOverride').oninput = e => { draft.ov.value = e.target.value; saveDraft(); jardPreview(); }; }
+    document.getElementById('jOverride').oninput = e => { draft.ov.value = e.target.value; saveDraft(); jardPreview(); };
+    const jp = document.getElementById('jPart'); if(jp) jp.onchange = () => { draft.ov.noPart = !jp.checked; saveDraft(); jardPreview(); }; }
   // Enter ينقلك للخانة اللي بعدها
   $app.querySelectorAll('input').forEach(el => el.addEventListener('keydown', e => { if(e.key!=='Enter') return; e.preventDefault();
     const all = [...$app.querySelectorAll('.sec.open input, #jOverride')].filter(x=>x.offsetParent); const i = all.indexOf(el); if(all[i+1]) all[i+1].focus(); else el.blur(); }));
@@ -1218,7 +1239,7 @@ function upd(k){
   updAll();
 }
 function updAll(){ SECTIONS.forEach(s=>{ const e = document.getElementById('st_'+s.k); if(e) e.textContent = fmt(secTotal(s.k)); }); document.getElementById('jTotal').textContent = fmt(draftTotal()); jardPreview(); }
-const currentOv = () => draft.ov.mode!=='auto' && String(draft.ov.value).trim()!=='' ? {mode:draft.ov.mode, value:num(draft.ov.value)} : {mode:'auto'};
+const currentOv = () => Object.assign(draft.ov.mode!=='auto' && String(draft.ov.value).trim()!=='' ? {mode:draft.ov.mode, value:num(draft.ov.value), noPart:!!draft.ov.noPart} : {mode:'auto'}, {excl:(draft.excl||[]).slice()});
 let prevT;
 function jardPreview(){ clearTimeout(prevT); prevT = setTimeout(_jardPreview, 120); }
 function _jardPreview(){
@@ -1228,7 +1249,8 @@ function _jardPreview(){
   if(lc && date <= lc.date){ el.innerHTML = `<div class="warnb">تاريخ الجرد لازم يكون بعد آخر جرد (${prettyDate(lc.date)}).</div>`; return; }
   const ov = currentOv(), c = computeClosing(date, total, ov);
   if(c.opening){ el.innerHTML = `<h3>المعاينة</h3>` + deficitBox(c); return; }
-  el.innerHTML = closingHtml(c, true, ov.mode==='auto' ? null : computeClosing(date, total, {mode:'auto'}));
+  el.innerHTML = (c.profitAuto<0 && ov.mode==='auto' ? `<div class="warnb">📉 الشهر ده خسران ${M(-c.profitAuto)}. لو عايز تطلع ربح للناس مؤقتاً، اختار "ربح الألف" فوق واكتب الرقم. الفرق هيتسجل عجز، وبيقل لوحده لما الربح يرجع وتطلع ربح أقل من الحقيقي.</div>` : '')
+    + closingHtml(c, true, ov.mode==='auto' ? null : computeClosing(date, total, {mode:'auto', excl:ov.excl}));
 }
 function closingHtml(c, preview, real){
   const S = DB.settings, defUp = r2(c.deficit - (c.prevDeficit||0));
@@ -1240,19 +1262,19 @@ function closingHtml(c, preview, real){
    <div class="sumline"><span>= الربح الحقيقي حسب الجرد</span><b class="${c.profitAuto<0?'neg':'pos'}">${M(c.profitAuto)}</b></div>
    ${c.ovMode && c.ovMode!=='auto'?`<div class="sumline"><span>✍️ الربح اللي انت كتبته</span><b class="${c.profit<0?'neg':'pos'}">${M(c.profit)}</b></div>`:''}
    ${c.carryIn?`<div class="sumline"><span>خسارة مترحّلة من قبل</span><b class="neg">${M(c.carryIn)}</b></div>`:''}
-   <div class="sumline"><span>نصيب ${esc(S.operatorName)} (${c.isLoss?0:S.operatorPct}%)</span><b>${M(c.operatorShare)}</b></div>
-   <div class="sumline"><span>نصيب ${esc(S.ownerName)} (${c.isLoss?0:S.ownerPct}%)</span><b>${M(c.ownerShare)}</b></div>
+   <div class="sumline"><span>${c.isLoss?'خسارة':'نصيب'} ${esc(S.operatorName)} (${c.opPct??S.operatorPct}%)</span><b class="${c.operatorShare<0?'neg':''}">${M(c.operatorShare)}</b></div>
+   <div class="sumline"><span>${c.isLoss?'خسارة':'نصيب'} ${esc(S.ownerName)} (${c.owPct??S.ownerPct}%)</span><b class="${c.ownerShare<0?'neg':''}">${M(c.ownerShare)}</b></div>
    <div class="sumline"><span>الباقي للمستثمرين</span><b>${M(c.pool)}</b></div>
    <div class="ptk"><span>💰 ربح الألف</span><b class="m">${fmt(c.perThousand)}</b></div>
    ${real && Math.abs(real.perThousand - c.perThousand) > 0.01?`<div class="warnb">ربح الألف الحقيقي حسب الجرد = <b>${M(real.perThousand)}</b>. ${c.perThousand>real.perThousand?'الرقم اللي كتبته أكبر من الحقيقي، والفرق هيزوّد العجز.':'الرقم اللي كتبته أقل من الحقيقي، والفرق هيفضل فايض في المحل.'}</div>`:''}
    ${c.carryOut?`<div class="warnb">في خسارة ${M(c.carryOut)} هتترحّل وتتخصم من ربح الجرد الجاي.</div>`:''}
-   ${c.isLoss && !c.carryOut?`<div class="warnb">في خسارة، وهتتخصم من رأس مال المستثمرين كل واحد على قده.</div>`:''}
+   ${c.isLoss && !c.carryOut?`<div class="warnb">في خسارة، وهتتوزع على الكل كل واحد على قد نسبته: ${esc(S.operatorName)} و${esc(S.ownerName)} والمستثمرين.</div>`:''}
    ${c.profit>0 && c.ovMode==='auto' && c.profit > c.prevTotal*0.25?`<div class="warnb">الربح كبير بشكل غريب. اتأكد إن كل الإيداعات اتسجلت.</div>`:''}
    <h3>⚖️ العجز بعد الجرد ده</h3>${deficitBox(c, true)}
    ${defUp > 0.5?`<div class="warnb">🔻 العجز زاد ${M(defUp)} عن الجرد اللي فات.</div>`:''}
    ${defUp < -0.5 && (c.prevDeficit||0)>0?`<div class="okb">العجز قلّ ${M(-defUp)} عن الجرد اللي فات.</div>`:''}
    <h3>توزيع الربح</h3><table><tr><th>المستثمر</th><th class="n">متوسط رأس المال</th><th class="n">الربح</th></tr>`;
-  c.rows.forEach(r => h += `<tr><td>#${r.no} ${esc(r.name)}<span class="tag ${r.mode==='cash'?'cash':'re'}">${r.mode==='cash'?'كاش':'يتضاف'}</span>${r.skipped?`<div class="muted">${fmt(r.skipped)} إيداع جديد مش داخل الشهر ده</div>`:''}</td><td class="n">${M(r.avgCap)}</td><td class="n ${r.profit<0?'neg':'pos'}">${M(r.profit)}</td></tr>`);
+  c.rows.forEach(r => h += `<tr><td>#${r.no} ${esc(r.name)}<span class="tag ${r.mode==='cash'?'cash':'re'}">${r.mode==='cash'?'كاش':'يتضاف'}</span>${r.skipped?`<div class="muted">${fmt(r.skipped)} إيداع جديد مش داخل الشهر ده</div>`:''}${r.excluded?`<div class="muted">مش داخل في ربح الشهر ده</div>`:''}</td><td class="n">${M(r.excluded?r.exAvg:r.avgCap)}</td><td class="n ${r.profit<0?'neg':'pos'}">${M(r.profit)}</td></tr>`);
   return h + `</table>`;
 }
 function doClosing(){

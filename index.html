@@ -587,6 +587,20 @@ function commitClosing(date, items, ov, note, safe){
   save();
   return rec;
 }
+/* فك آخر جرد ورجّع أرقامه في المسودة عشان تتعدّل */
+async function editLastClosing(){
+  const c = lastClosing(); if(!c) return;
+  if(!await ask('تفك آخر جرد وترجّعه مسودة؟', {icon:'edit', ok:'فكّه', sub:'الأرباح اللي اتوزعت منه هتتشال لحد ما تعتمده تاني'})) return;
+  autoSnapshot(true); undoLastClosing();
+  const d = newDraft(); d.date = c.date; d.note = c.note||'';
+  SECTIONS.forEach(s => { if(!s.safe) d.sections[s.k] = []; });
+  (c.items||[]).forEach(i => { if(i.auto || i.section==='safe') return; (d.sections[i.section] = d.sections[i.section]||[]).push({label:i.label, amount:String(i.amount), sign:i.sign}); });
+  if(c.safe) d.safe = Object.assign({extra:''}, c.safe);
+  else { const sf = (c.items||[]).find(i=>i.section==='safe'); if(sf) d.safe.extra = String(sf.amount); }
+  if(c.ovMode && c.ovMode!=='auto') d.ov = {mode:c.ovMode, value:String(c.ovMode==='ptk'?c.perThousand:c.profit), noPart:!!c.noPart};
+  d.excl = (c.rows||[]).filter(r=>r.excluded).map(r=>r.investorId);
+  draft = d; saveDraft(); closeDlg(); go('jard'); toast('الجرد رجع مسودة ✏️');
+}
 function undoLastClosing(){
   const c = lastClosing(); if(!c) return;
   DB.txs = DB.txs.filter(t => t.genBy !== c.id);
@@ -766,7 +780,7 @@ function allEvents(){
   return ev.sort((a,b)=> a.date<b.date?1:a.date>b.date?-1:(a.at<b.at?1:-1));
 }
 function evHtml(e){
-  const click = e.kind==='closing' ? `showClosing('${e.id}')` : e.kind==='tx' && e.rc ? `showReceipt('${e.id}')` : '';
+  const click = e.kind==='closing' ? `showClosing('${e.id}')` : e.kind==='tx' ? (e.rc ? `showReceipt('${e.id}')` : `editTx('${e.id}')`) : e.kind==='debt' ? `editDebtTx('${e.id}')` : '';
   return `<div class="ev ${e.k}" ${click?`onclick="${click}" style="cursor:pointer"`:''}><div style="display:flex;justify-content:space-between;gap:8px"><div><b style="font-size:14px">${e.t}</b> ${e.who?`<span class="muted">— ${esc(e.who)}</span>`:''}<div class="muted">${ago(e.date)}</div></div><b class="${e.k==='r'?'neg':''}" style="white-space:nowrap">${M(e.amount)}</b></div></div>`;
 }
 function chart(points){
@@ -827,11 +841,26 @@ function editInvestor(id){
     ${id?'':`<label class="l">المبلغ اللي حطه</label>${AMT('fCap','',CHIPS)}<label class="l">تاريخ الإيداع</label>${DATE('fDate')}`}
     ${id?`<label class="l">الحالة</label><div class="seg" id="fActSeg"><button data-v="1">شغال</button><button data-v="0">خرج</button></div>`:''}
     <label class="l">ملاحظات</label><input id="fNote" value="${esc(x.note||'')}" placeholder="اختياري">
-    <button class="btn block" onclick="saveInvestor('${id||''}')">${ic('check','sm')} حفظ</button>`);
+    <button class="btn block" onclick="saveInvestor('${id||''}')">${ic('check','sm')} حفظ</button>
+    ${id?`<button class="btn block ghost" style="color:var(--neg)" onclick="delInvestor('${id}')">${ic('trash','sm')} مسح المستثمر</button>`:''}`);
   segInit('fModeSeg', x.payoutMode==='cash'?'cash':'reinvest'); segInit('fKindSeg', x.kind==='company'?'company':'person'); if(id) segInit('fActSeg', x.active===false?'0':'1');
   if(!id) setTimeout(()=>document.getElementById('fName').focus(), 350);
 }
 function segInit(id, val){ const s = document.getElementById(id); s.dataset.v = val; s.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.v===val); b.onclick = () => { s.dataset.v = b.dataset.v; s.querySelectorAll('button').forEach(o=>o.classList.toggle('on', o===b)); buzz(5); if(s.onchange) s.onchange(); }; }); }
+async function delInvestor(id){
+  const x = inv(id); if(!x) return;
+  const inClosing = DB.closings.some(c=>(c.rows||[]).some(r=>r.investorId===id)) || DB.txs.some(t=>t.investorId===id && t.closingId);
+  if(inClosing){
+    if(await ask('مينفعش تمسحه', {info:true, icon:'lock', ok:'تمام', sub:'المستثمر ده داخل في جرود قديمة ومسحه هيبوّظ حساباتها. لو خرج، اسحب رأس ماله وخلي حالته "خرج" من التعديل.'})) return;
+    return;
+  }
+  const n = DB.txs.filter(t=>t.investorId===id).length;
+  if(!await ask('تمسح '+x.name+'؟', {danger:true, sub: n ? `هيتمسح معاه ${n} حركة` : 'مالوش حركات'})) return;
+  const removedTx = DB.txs.filter(t=>t.investorId===id), idx = DB.investors.indexOf(x);
+  DB.txs = DB.txs.filter(t=>t.investorId!==id); DB.investors.splice(idx,1);
+  save(); buzz(20); closeDlg(); render();
+  toast('اتمسح', () => { DB.investors.splice(idx,0,x); DB.txs.push(...removedTx); save(); render(); });
+}
 function saveInvestor(id){
   const name = document.getElementById('fName').value.trim(); if(!name) return toast('اكتب الاسم');
   const no = parseInt(num(document.getElementById('fNo').value)) || 0;
@@ -877,9 +906,9 @@ function showInvestor(id){
   if(prof.length > 1) h += `<h3>أرباحه كل جرد</h3>` + chart(prof.slice(-8).map(o=>({x:shortMonth(o.c.date), v:o.r.profit, tip:`${prettyDate(o.c.date)}: ${money(o.r.profit)}`})));
   h += `<h3>كشف الحساب</h3><table><tr><th>التاريخ</th><th>البيان</th><th class="n">المبلغ</th><th></th></tr>`;
   investorStatement(id).reverse().forEach(r => {
-    const rc = r.id && RCPT[r.type];
-    h += `<tr ${rc?`onclick="if(!event.target.closest('button'))showReceipt('${r.id}')" style="cursor:pointer"`:''}><td class="muted" style="white-space:nowrap">${shortMonth(r.date)}<br>${r.date.slice(0,4)}</td><td>${r.t}${rc?` <span class="rtag">${ic('receipt','sm')}</span>`:''}${r.note?`<div class="muted">${esc(r.note)}</div>`:''}</td><td class="n ${r.closing?(r.amount>=0?'pos':'neg'):(r.sign<0?'neg':'')}">${r.sign<0?'−':''}${M(Math.abs(r.amount))}</td>
-      <td>${r.id && !r.gen && !r.locked?`<button class="btn sm ghost" onclick="delTx('${r.id}','${id}')">${ic('trash','sm')}</button>`:''}</td></tr>`;
+    const rc = r.id && RCPT[r.type], ed = r.id && !r.gen;
+    h += `<tr ${ed?`onclick="if(!event.target.closest('button'))${rc?`showReceipt('${r.id}')`:`editTx('${r.id}')`}" style="cursor:pointer"`:''}><td class="muted" style="white-space:nowrap">${shortMonth(r.date)}<br>${r.date.slice(0,4)}</td><td>${r.t}${rc?` <span class="rtag">${ic('receipt','sm')}</span>`:''}${r.note?`<div class="muted">${esc(r.note)}</div>`:''}</td><td class="n ${r.closing?(r.amount>=0?'pos':'neg'):(r.sign<0?'neg':'')}">${r.sign<0?'−':''}${M(Math.abs(r.amount))}</td>
+      <td>${r.id && !r.gen && !r.locked?`<button class="btn sm ghost" onclick="editTx('${r.id}')">${ic('edit','sm')}</button>`:r.locked?`<span class="muted">${ic('lock','sm')}</span>`:''}</td></tr>`;
   });
   openDlg(invName(x), h + `</table>`);
   countUp();
@@ -977,7 +1006,8 @@ function showReceipt(id, fresh){
       ${ph?`<button onclick="window.open('${waLink(ph, receiptText(id))}','_blank')"><span class="ic" style="background:rgba(37,211,102,.14);color:#25d366">${ic('send')}</span>واتساب</button>`:''}
       <button onclick="copyText(receiptText('${id}'))"><span class="ic t">${ic('copy')}</span>نسخ</button>
       ${d.x?`<button onclick="showInvestor('${d.x.id}')"><span class="ic a">${ic('users')}</span>حسابه</button>`:''}
-    </div>`);
+    </div>
+    ${d.t.closingId?`<div class="muted" style="margin-top:10px;text-align:center">${ic('lock','sm')} الحركة دي داخلة في جرد</div>`:`<div class="btns"><button class="btn sm sec" onclick="editTx('${id}')">${ic('edit','sm')} تعديل</button><button class="btn sm ghost" style="color:var(--neg)" onclick="askDelTx('${id}')">${ic('trash','sm')} مسح</button></div>`}`);
 }
 async function shareReceiptImage(id){
   const d = receiptData(id); if(!d) return;
@@ -1063,8 +1093,57 @@ async function saveTx(type){
   toast('اتسجلت ✅', () => { DB.txs = DB.txs.filter(x=>!added.includes(x.id)); save(); render(); closeDlg(); });
   if(t.amount > 0 && RCPT[type]) setTimeout(() => showReceipt(t.id, true), 380);
 }
-function delTx(id, back){
+/* تعديل أي حركة (لو مش داخلة في جرد) */
+function lockedMsg(t){
+  const c = DB.closings.find(x=>x.id===t.closingId);
+  const isLast = c && c === lastClosing();
+  openDlg('الحركة دي داخلة في جرد', `<div class="warnb">الحركة دي اتحسبت في جرد ${c?prettyDate(c.date):''}. عشان تعدّلها أو تمسحها لازم تفك الجرد ده الأول، وبعد التعديل تعتمده تاني.</div>
+    ${isLast?`<button class="btn block" onclick="editLastClosing()">${ic('undo','sm')} فك آخر جرد ورجّعه مسودة</button>
+    <div class="muted" style="margin-top:8px">كل أرقام الجرد هترجع زي ما هي في صفحة الجرد. هتعدّل الحركة، وبعدين تعتمد الجرد تاني بضغطة.</div>`
+    :`<div class="muted">الجرد ده مش آخر جرد. لازم تفك الجرود اللي بعده الأول من صفحة الجرد.</div>`}`);
+}
+function editTx(id){
+  let t = DB.txs.find(x=>x.id===id); if(!t) return;
+  if(t.pair){ const w = DB.txs.find(x=>x.id===t.pair); if(w) t = w; }
+  if(t.genBy) return toast('دي حركة طالعة من الجرد. عشان تتغير لازم تعدّل الجرد');
+  if(t.closingId) return lockedMsg(t);
+  const pair = DB.txs.find(x=>x.pair===t.id), needInv = !!t.investorId;
+  const opts = needInv ? DB.investors.slice().sort((a,b)=>a.no-b.no).map(i=>`<option value="${i.id}" ${i.id===t.investorId?'selected':''}>${esc(invName(i))}</option>`).join('') : '';
+  openDlg('تعديل: '+TX[t.type].t, `
+    ${needInv?`<label class="l">المستثمر</label><select id="eInv">${opts}</select>`:''}
+    <label class="l">${pair?'المبلغ اللي استلمه':'المبلغ'}</label>${AMT('eAmt', t.amount, [])}
+    ${pair?`<label class="l">نصيبه من العجز اللي اتخصم</label>${AMT('eCut', pair.amount, [])}`:''}
+    <label class="l">التاريخ</label>${DATE('eDate', t.date)}
+    <label class="l">ملاحظة</label><input id="eNote" value="${esc(t.note||'')}" placeholder="اختياري">
+    <button class="btn block" onclick="saveEditTx('${t.id}')">${ic('check','sm')} حفظ التعديل</button>
+    <button class="btn block ghost" style="color:var(--neg)" onclick="askDelTx('${t.id}')">${ic('trash','sm')} مسح الحركة</button>`);
+}
+function saveEditTx(id){
   const t = DB.txs.find(x=>x.id===id); if(!t || t.closingId) return;
+  const pair = DB.txs.find(x=>x.pair===id);
+  const amount = num(document.getElementById('eAmt').value); if(amount<=0) return toast('اكتب مبلغ صحيح');
+  const cut = pair ? Math.max(0, num(document.getElementById('eCut').value)) : 0;
+  const date = document.getElementById('eDate').value || t.date, iv = document.getElementById('eInv');
+  const old = JSON.stringify([t, pair||null]);
+  const newInv = iv ? iv.value : t.investorId;
+  if(TX[t.type].cap < 0){
+    const capNow = capitalOf(newInv) + (newInv===t.investorId ? t.amount + (pair?pair.amount:0) : 0);
+    if(amount + cut > capNow + 0.001) return toast('المبلغ أكبر من رأس ماله ('+money(capNow)+')');
+  }
+  Object.assign(t, {amount, date, note:document.getElementById('eNote').value.trim()}); if(iv) t.investorId = newInv;
+  if(pair){ if(cut>0) Object.assign(pair, {amount:cut, date, investorId:t.investorId}); else DB.txs = DB.txs.filter(x=>x!==pair); }
+  save(); buzz(15); render();
+  if(RCPT[t.type]) showReceipt(t.id); else closeDlg();
+  toast('اتعدّلت ✅', () => { const [o, op] = JSON.parse(old); Object.assign(DB.txs.find(x=>x.id===id), o); if(op){ const ex = DB.txs.find(x=>x.id===op.id); ex ? Object.assign(ex, op) : DB.txs.push(op); } save(); render(); closeDlg(); });
+}
+async function askDelTx(id){
+  const t = DB.txs.find(x=>x.id===id); if(!t) return;
+  if(t.closingId) return lockedMsg(t);
+  if(!await ask('تمسح الحركة دي؟', {danger:true, sub:`${TX[t.type].t} • ${money(t.amount)} • ${prettyDate(t.date)}`})) return;
+  closeDlg(); delTx(id);
+}
+function delTx(id, back){
+  const t = DB.txs.find(x=>x.id===id); if(!t) return; if(t.closingId) return lockedMsg(t);
   const removed = DB.txs.filter(x=>x.id===id || x.pair===id);
   DB.txs = DB.txs.filter(x=>x.id!==id && x.pair!==id); save(); buzz(20); render();
   if(back) showInvestor(back);
@@ -1145,7 +1224,7 @@ function showDebtor(id){
       <button onclick="${b>0?`newDebt('collect','${id}')`:`toast('مفيش عليه حاجة')`}"><span class="ic">${ic('cash')}</span>تحصيل</button>
       <button onclick="editDebtor('${id}')"><span class="ic t">${ic('edit')}</span>تعديل</button></div>
     ${d.phone?`<div class="btns" style="margin-top:0"><a class="btn sm wa" target="_blank" href="${waLink(d.phone,msg)}">${ic('send','sm')} تذكير واتساب</a><a class="btn sm sec" href="tel:${esc(d.phone)}">${ic('phone','sm')} اتصال</a></div>`:''}
-    <h3>الحركات</h3><div class="tl">` + tx.map(t=>`<div class="ev ${t.type==='lend'?'a':''}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><div><b style="font-size:14px">${t.type==='lend'?'دين':'تحصيل'}</b> <span class="muted">${prettyDate(t.date)}</span>${t.note?`<div class="muted">${esc(t.note)}</div>`:''}</div>
+    <h3>الحركات</h3><div class="tl">` + tx.map(t=>`<div class="ev ${t.type==='lend'?'a':''}" style="cursor:pointer" onclick="if(!event.target.closest('button'))editDebtTx('${t.id}')"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><div><b style="font-size:14px">${t.type==='lend'?'دين':'تحصيل'}</b> <span class="muted">${prettyDate(t.date)}</span>${t.note?`<div class="muted">${esc(t.note)}</div>`:''}</div>
       <div style="display:flex;align-items:center;gap:4px"><b class="${t.type==='lend'?'amber':'pos'}">${t.type==='lend'?'+':'−'}${M(t.amount)}</b><button class="btn sm ghost" onclick="delDebtTx('${t.id}','${id}')">${ic('trash','sm')}</button></div></div></div>`).join('') + `</div>`);
   countUp();
 }
@@ -1154,6 +1233,22 @@ function editDebtor(id){
   openDlg('تعديل', `<label class="l">الاسم</label><input id="eName" value="${esc(d.name)}"><label class="l">التليفون</label><input id="ePhone" inputmode="tel" dir="ltr" value="${esc(d.phone||'')}">
     <button class="btn block" onclick="const d=debtor('${id}');d.name=document.getElementById('eName').value.trim()||d.name;d.phone=document.getElementById('ePhone').value.trim();save();render();showDebtor('${id}')">حفظ</button>
     ${debtBalance(id)===0?`<button class="btn block sec" onclick="ask('تمسح الشخص ده من الدفتر؟',{danger:true}).then(y=>{if(y){DB.debtTx=DB.debtTx.filter(t=>t.debtorId!=='${id}');DB.debtors=DB.debtors.filter(x=>x.id!=='${id}');save();closeDlg();render()}})">${ic('trash','sm')} مسح من الدفتر</button>`:''}`);
+}
+function editDebtTx(tid){
+  const t = DB.debtTx.find(x=>x.id===tid); if(!t) return;
+  openDlg('تعديل: '+(t.type==='lend'?'دين':'تحصيل')+' — '+((debtor(t.debtorId)||{}).name||''), `
+    <label class="l">المبلغ</label>${AMT('eAmt', t.amount, [])}
+    <label class="l">التاريخ</label>${DATE('eDate', t.date)}
+    <label class="l">ملاحظة</label><input id="eNote" value="${esc(t.note||'')}" placeholder="اختياري">
+    <button class="btn block" onclick="saveDebtTx('${tid}')">${ic('check','sm')} حفظ التعديل</button>
+    <button class="btn block ghost" style="color:var(--neg)" onclick="ask('تمسح الحركة دي؟',{danger:true}).then(y=>{if(y)delDebtTx('${tid}','${t.debtorId}')})">${ic('trash','sm')} مسح الحركة</button>`);
+}
+function saveDebtTx(tid){
+  const t = DB.debtTx.find(x=>x.id===tid); const amount = num(document.getElementById('eAmt').value); if(amount<=0) return toast('اكتب مبلغ صحيح');
+  const old = Object.assign({}, t);
+  Object.assign(t, {amount, date:document.getElementById('eDate').value||t.date, note:document.getElementById('eNote').value.trim()});
+  save(); buzz(15); render(); showDebtor(t.debtorId);
+  toast('اتعدّلت ✅', () => { Object.assign(t, old); save(); render(); showDebtor(t.debtorId); });
 }
 function delDebtTx(tid, did){
   const t = DB.debtTx.find(x=>x.id===tid); DB.debtTx = DB.debtTx.filter(x=>x.id!==tid); save(); buzz(20); render(); showDebtor(did);
@@ -1232,7 +1327,7 @@ function viewJard(){
     <div class="card"><h2>📚 الجرود اللي فاتت</h2><div class="list">`;
   if(!DB.closings.length) h += `<div class="empty"><span class="e">🧮</span>مفيش جرود لسه</div>`;
   DB.closings.slice().reverse().forEach(c => h += `<div class="item" onclick="showClosing('${c.id}')"><span class="av">${ic('calc','sm')}</span><div class="grow"><b>${prettyDate(c.date)}</b><div class="muted">${c.opening?'افتتاحي':'ربح '+fmt(c.profit)+' • الألف بـ'+fmt(c.perThousand)}${c.deficit>0.5?' • <span class="neg">عجز '+fmt(c.deficit)+'</span>':''}</div></div><span class="end">${M(c.total)}</span></div>`);
-  h += `</div>${DB.closings.length?`<button class="btn sec block" onclick="undoClosingAsk()">${ic('undo','sm')} إلغاء آخر جرد</button>`:''}</div>`;
+  h += `</div>${DB.closings.length?`<div class="btns"><button class="btn sec" onclick="editLastClosing()">${ic('edit','sm')} تعديل آخر جرد</button><button class="btn sec" onclick="undoClosingAsk()">${ic('undo','sm')} إلغاء آخر جرد</button></div>`:''}</div>`;
   return h;
 }
 function afterJard(){

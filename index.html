@@ -163,6 +163,10 @@ body.priv .m{filter:blur(8px);transition:filter .3s}
 .tl{position:relative;padding-inline-start:18px}
 .tl::before{content:"";position:absolute;right:5px;top:8px;bottom:8px;width:2px;background:var(--line)}
 .tl .ev{position:relative;padding:6px 0}
+.todo h2 .cnt{background:var(--lime);color:#0b0d10;border-radius:20px;font-size:12px;padding:1px 9px;margin-inline-start:6px}
+.td{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line);cursor:pointer}
+.td:first-of-type{border-top:0} .td b{font-size:14.5px} .td .muted{font-size:12.5px;line-height:1.6} .td .btn{margin:0;flex:none}
+.tdi{width:38px;height:38px;flex:none;border-radius:12px;display:grid;place-items:center;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
 .rtag{display:inline-flex;vertical-align:middle;color:var(--lime);opacity:.8}
 .rcpt{position:relative;background:var(--card2);border-radius:22px;padding:18px 18px 14px;overflow:hidden;animation:rIn .5s cubic-bezier(.2,.9,.3,1.2)}
 .rcpt::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:12px;background:radial-gradient(circle at 8px 12px,var(--card) 7px,transparent 7.5px) 0 0/16px 12px repeat-x}
@@ -727,6 +731,57 @@ function nextJardDate(){
   if(n.getDate() > day){ m++; if(m>11){m=0;y++;} }
   return y+'-'+String(m+1).padStart(2,'0')+'-'+String(day).padStart(2,'0');
 }
+/* المطلوب من هشام دلوقتي */
+function todos(){
+  const S = DB.settings, lc = lastClosing(), T = [], td = today();
+  if(!lc) return T;
+  const day = S.jardDay||15, thisJard = td.slice(0,8) + String(day).padStart(2,'0');
+  const nj = nextJardDate(), left = daysBetween(td, nj);
+  let dr = null; try{ dr = JSON.parse(localStorage.getItem(DRAFT_KEY)); }catch(e){}
+  const drOn = dr && dr.sections && (Object.values(dr.sections).some(a=>a.some(r=>String(r.amount).trim())) || Object.entries(dr.safe||{}).some(([k,v])=>String(v).trim()));
+  if(td >= thisJard && lc.date < thisJard) T.push({lvl:'go', ic:'calc', t: td===thisJard ? 'النهارده يوم الجرد' : `الجرد متأخر ${daysBetween(thisJard, td)} يوم`, s: drOn ? 'كمّل الجرد اللي بدأته' : 'اعد الفلوس وسجّل الجرد', a:"go('jard')", b: drOn ? 'كمّل' : 'ابدأ'});
+  else if(drOn) T.push({lvl:'go', ic:'calc', t:'في جرد لسه ما اتعمدش', s:'كمّل المسودة واعتمدها', a:"go('jard')", b:'كمّل'});
+  else if(left <= 3) T.push({lvl:'info', ic:'clock', t:`الجرد بعد ${left} يوم`, s:'جهّز أرصدة البنوك والمحافظ والمكن', a:"go('jard')", b:'افتح'});
+  const dues = DB.investors.map(x=>({x,d:dueProfit(x.id)})).filter(o=>o.d>0);
+  if(dues.length) T.push({lvl:'warn', ic:'cash', t:`اصرف أرباح ${dues.length} مستثمر`, s:`الإجمالي ${money(dues.reduce((s,o)=>s+o.d,0))} بيقبضوه كاش`, a:'payAllSheet()', b:'اصرف'});
+  if(!lc.opening){
+    const wa = lc.rows.filter(r=>inv(r.investorId)&&inv(r.investorId).phone && !(lc.sent||[]).includes(r.investorId));
+    if(wa.length) T.push({lvl:'info', ic:'send', t:`ابعت الربح لـ ${wa.length} مستثمر`, s:`رسايل جرد ${shortMonth(lc.date)} على الواتساب`, a:`waQueue('${lc.id}')`, b:'ابعت'});
+  }
+  const pOp = partnerDue('operator'), pOw = partnerDue('owner');
+  if(pOw > 0) T.push({lvl:'info', ic:'users', t:`نصيب ${S.ownerName}: ${money(pOw)}`, s:'لسه ما اتصرفش', a:"newTx('partner_paid')", b:'سجّل'});
+  if(pOp > 0) T.push({lvl:'info', ic:'wallet', t:`نصيبك: ${money(pOp)}`, s:'لسه في المحل، سجّله لما تاخده', a:"newTx('partner_paid')", b:'سجّل'});
+  if((lc.deficit||0) > 0.5) T.push({lvl:'bad', ic:'info', t:`في عجز ${money(lc.deficit)}`, s:`${fmt(lc.dpk)} ج على كل ألف. طلّع ربح ألف أقل من الحقيقي لحد ما يتعوض، واخصمه من اللي بيسحب`, a:`showClosing('${lc.id}')`, b:'التفاصيل'});
+  const old = DB.debtors.map(d=>{ const last = DB.debtTx.filter(t=>t.debtorId===d.id).map(t=>t.date).sort().pop()||td; return {d, b:debtBalance(d.id), days:daysBetween(last, td)}; }).filter(o=>o.b>0 && o.days>=30).sort((a,b)=>b.b-a.b);
+  if(old.length) T.push({lvl:'warn', ic:'debt', t:`حصّل من ${old.length} ${old.length>1?'أشخاص':'شخص'}`, s: old.slice(0,3).map(o=>`${o.d.name} (${fmt(o.b)})`).join('، ') + ' — بقالهم شهر من غير حركة', a: old.length===1?`showDebtor('${old[0].d.id}')`:"go('debts')", b:'شوف'});
+  const lastBk = +localStorage.getItem(KEY+'_backupAt_ms')||0;
+  if(Date.now()-lastBk > 30*864e5) T.push({lvl:'info', ic:'save', t:'انزل نسخة احتياطية', s:'بقالك أكتر من شهر', a:'shareBackup()', b:'نسخة'});
+  const noPh = DB.investors.filter(i=>i.active!==false && !i.phone);
+  if(noPh.length) T.push({lvl:'info', ic:'phone', t:`${noPh.length} مستثمر من غير رقم تليفون`, s:'ضيف أرقامهم عشان تبعتلهم الأرباح والإيصالات', a:`editInvestor('${noPh[0].id}')`, b:'ضيف'});
+  return T;
+}
+function todoCard(i){
+  const T = todos(); if(!DB.closings.length) return '';
+  const col = {go:'var(--lime)', warn:'var(--amber)', bad:'var(--neg)', info:'var(--muted)'};
+  if(!T.length) return `<div class="card st todo ok" style="--i:${i}"><h2>📋 المطلوب منك</h2><div class="okb">✅ كله تمام، مفيش حاجة مستنياك دلوقتي</div></div>`;
+  return `<div class="card st todo" style="--i:${i}"><h2>📋 المطلوب منك <span class="cnt">${T.length}</span></h2>` + T.map(x=>`
+    <div class="td" onclick="${x.a}"><span class="tdi" style="--c:${col[x.lvl]}">${ic(x.ic,'sm')}</span>
+      <div class="grow"><b>${esc(x.t)}</b><div class="muted">${esc(x.s)}</div></div><button class="btn sm ${x.lvl==='go'?'':'sec'}">${x.b}</button></div>`).join('') + `</div>`;
+}
+/* الربح الحقيقي حسب الجرد مقابل الربح اللي اتوزع */
+function profitCard(i){
+  const cl = DB.closings.filter(c=>!c.opening); if(!cl.length) return '';
+  const real = r2(cl.reduce((s,c)=>s+c.profitAuto,0)), dist = r2(cl.reduce((s,c)=>s+c.profit,0)), gap = r2(dist - real);
+  const lc = cl[cl.length-1];
+  return `<div class="card st" style="--i:${i}"><h2>💰 الربح الحقيقي واللي اتوزع</h2>
+    <div class="grid2"><div class="tile"><small>الحقيقي (آخر جرد)</small><b class="${lc.profitAuto<0?'neg':''}">${M(lc.profitAuto)}</b></div><div class="tile"><small>اللي اتوزع (آخر جرد)</small><b class="${lc.profit<0?'neg':''}">${M(lc.profit)}</b></div></div>
+    <div class="sumline"><span>الحقيقي من الأول</span><b>${M(real)}</b></div>
+    <div class="sumline"><span>اللي اتوزع من الأول</span><b>${M(dist)}</b></div>
+    <div class="sumline"><span>${gap>0.5?'🔻 اتوزع أكتر من الحقيقي':gap<-0.5?'🔺 اتوزع أقل من الحقيقي':'✅ متساويين'}</span><b class="${gap>0.5?'neg':gap<-0.5?'pos':''}">${M(Math.abs(gap))}</b></div>
+    <table style="margin-top:8px"><tr><th>الجرد</th><th class="n">الحقيقي</th><th class="n">اتوزع</th><th class="n">الفرق</th></tr>
+    ${cl.slice(-6).reverse().map(c=>{ const d = r2(c.profit-c.profitAuto); return `<tr onclick="showClosing('${c.id}')" style="cursor:pointer"><td>${shortMonth(c.date)}</td><td class="n ${c.profitAuto<0?'neg':''}">${M(c.profitAuto)}</td><td class="n">${M(c.profit)}</td><td class="n ${d>0.5?'neg':d<-0.5?'pos':'muted'}">${Math.abs(d)<0.5?'—':(d>0?'+':'−')+M(Math.abs(d))}</td></tr>`; }).join('')}</table>
+    <div class="muted" style="margin-top:6px">الفرق بالأحمر = اتوزع أكتر من الربح الحقيقي، وده بيزود العجز.</div></div>`;
+}
 function viewHome(){
   const S = DB.settings, lc = lastClosing(), act = DB.investors.filter(i=>i.active!==false);
   const totalCap = totalCapital(), totalDue = r2(DB.investors.reduce((s,i)=>s+Math.max(0,dueProfit(i.id)),0));
@@ -738,9 +793,7 @@ function viewHome(){
       ${step(DB.closings.length, 'اعمل الجرد الافتتاحي', 'كل الفلوس اللي معاك النهارده، ده نقطة البداية', "go('jard')")}
       ${step(S.operatorPct||S.ownerPct, 'حدد النسب', 'نسبتك ونسبة صاحب المحل من الربح', "openSettings()")}</div>`;
   }
-  if(DB.closings.length && isDay) h += `<div class="banner go st" style="--i:${i++}">🎯 <b>النهارده يوم الجرد!</b><button class="btn sm" onclick="go('jard')">ابدأ الجرد</button></div>`;
-  const lastBk = +localStorage.getItem(KEY+'_backupAt_ms')||0;
-  if(DB.closings.length && Date.now()-lastBk > 30*864e5) h += `<div class="banner warn st" style="--i:${i++}">💾 بقالك فترة ما نزلتش نسخة احتياطية<button class="btn sm amb" onclick="shareBackup()">نسخة دلوقتي</button></div>`;
+  h += todoCard(i++);
   h += `<div class="card hero st" style="--i:${i++}"><small>إجمالي رأس مال المستثمرين</small><span class="big">${CU(totalCap)}</span>
     <div class="sub"><div><span>المستثمرين</span> ${act.length}</div><div><span>ربح الألف</span> ${lc&&!lc.opening?M(lc.perThousand):'—'}</div><div><span>ديون لينا</span> ${M(debtsTotal())}</div></div></div>`;
   h += `<div class="qa st" style="--i:${i++}">
@@ -752,6 +805,7 @@ function viewHome(){
   h += `<div class="grid2 st" style="--i:${i++}">
     <div class="tile countdown"><div class="ring" style="--p:${pct}"><span>${left}</span></div><div><small>يوم على الجرد</small><b style="font-size:15px">${shortMonth(nj)}</b></div></div>
     <div class="tile" onclick="${totalDue>0?'payAllSheet()':''}" style="cursor:pointer"><small>أرباح لسه ما اتصرفتش</small><b class="${totalDue>0?'amber':''}">${M(totalDue)}</b></div></div>`;
+  h += profitCard(i++);
   if(lc) h += `<div class="card st" style="--i:${i++}"><h2>⚖️ العجز <span class="muted" style="font-weight:500">حسب جرد ${shortMonth(lc.date)}</span></h2>${deficitBox(lc)}</div>`;
   const hist = DB.closings.filter(c=>!c.opening).slice(-8);
   if(hist.length) h += `<div class="card st" style="--i:${i++}"><h2>📈 ربح الألف كل شهر</h2>${chart(hist.map(c=>({x:shortMonth(c.date), v:c.perThousand, tip:`جرد ${prettyDate(c.date)}: ربح الألف ${money(c.perThousand)} • صافي الربح ${money(c.profit)}`})))}</div>`;
@@ -1392,7 +1446,8 @@ function closingHtml(c, preview, real){
    <div class="sumline"><span>− فلوس دخلت مش من الشغل</span><b>${M(c.cashIn)}</b></div>
    <div class="sumline"><span>+ فلوس خرجت مش من الشغل</span><b>${M(c.cashOut)}</b></div>
    <div class="sumline"><span>= الربح الحقيقي حسب الجرد</span><b class="${c.profitAuto<0?'neg':'pos'}">${M(c.profitAuto)}</b></div>
-   ${c.ovMode && c.ovMode!=='auto'?`<div class="sumline"><span>✍️ الربح اللي انت كتبته</span><b class="${c.profit<0?'neg':'pos'}">${M(c.profit)}</b></div>`:''}
+   <div class="sumline"><span>${c.ovMode && c.ovMode!=='auto'?'✍️ الربح اللي اتوزع (انت كتبته)':'= الربح اللي اتوزع'}</span><b class="${c.profit<0?'neg':'pos'}">${M(c.profit)}</b></div>
+   ${Math.abs(c.profit - c.profitAuto) > 0.5?`<div class="sumline"><span>الفرق عن الحقيقي</span><b class="${c.profit>c.profitAuto?'neg':'pos'}">${c.profit>c.profitAuto?'+':'−'}${M(Math.abs(c.profit-c.profitAuto))}</b></div>`:''}
    ${c.carryIn?`<div class="sumline"><span>خسارة مترحّلة من قبل</span><b class="neg">${M(c.carryIn)}</b></div>`:''}
    <div class="sumline"><span>${c.isLoss?'خسارة':'نصيب'} ${esc(S.operatorName)} (${c.opPct??S.operatorPct}%)</span><b class="${c.operatorShare<0?'neg':''}">${M(c.operatorShare)}</b></div>
    <div class="sumline"><span>${c.isLoss?'خسارة':'نصيب'} ${esc(S.ownerName)} (${c.owPct??S.ownerPct}%)</span><b class="${c.ownerShare<0?'neg':''}">${M(c.ownerShare)}</b></div>

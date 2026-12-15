@@ -23,12 +23,12 @@
 :root{
   --lime:#c6f24e;--lime2:#dcff7a;--lime-soft:rgba(198,242,78,.12);
   --bg:#0b0d10;--card:#14171c;--card2:#1b1f26;--field:#0f1215;--line:#252a32;--line2:#323843;
-  --ink:#eef1f4;--muted:#8d96a2;--neg:#ff7a66;--neg-soft:rgba(255,122,102,.1);--amber:#ffc44d;--amber-soft:rgba(255,196,77,.12);--green:#7ee08a;
+  --ink:#f2f4f6;--muted:#a3acb7;--neg:#ff7a66;--neg-soft:rgba(255,122,102,.1);--amber:#ffc44d;--amber-soft:rgba(255,196,77,.12);--green:#7ee08a;
   --r:18px;--ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.34,1.56,.64,1);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg)}
-body{margin:0;font-family:Cairo,system-ui,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;font-weight:500;padding-bottom:calc(96px + env(safe-area-inset-bottom));overscroll-behavior-y:none;
+body{margin:0;font-family:Cairo,system-ui,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--ink);font-size:14.5px;line-height:1.65;font-weight:500;padding-bottom:calc(96px + env(safe-area-inset-bottom));overscroll-behavior-y:none;
   background-image:radial-gradient(900px 400px at 100% -10%, rgba(198,242,78,.07), transparent 60%)}
 button{font:inherit;color:inherit}
 svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -40,7 +40,7 @@ header{position:sticky;top:0;z-index:20;padding:calc(10px + env(safe-area-inset-
 header.scrolled{border-bottom-color:var(--line)}
 header img{width:40px;height:40px;border-radius:12px}
 header .t{flex:1;min-width:0}
-header h1{margin:0;font-size:17px;font-weight:900;letter-spacing:.2px}
+header h1{margin:0;font-size:15px;font-weight:900;letter-spacing:.2px}
 header h1 span{color:var(--lime)}
 header small{color:var(--muted);font-size:12px}
 .hbtn{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;cursor:pointer;transition:transform .15s var(--ease),background .2s}
@@ -65,50 +65,50 @@ nav{isolation:isolate}
 
 /* ---------- cards ---------- */
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
-.card h2{font-size:16px;font-weight:700;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.card h2{font-size:14px;font-weight:700;margin:0 0 10px;display:flex;align-items:center;gap:8px}
 .card h2 .act{margin-inline-start:auto}
-h3{font-size:14px;color:var(--muted);font-weight:700;margin:16px 0 6px}
+h3{font-size:13.5px;color:var(--muted);font-weight:700;margin:16px 0 6px}
 .hello{margin:8px 2px 14px}
-.hello b{font-size:22px;font-weight:900;display:block}
-.hello span{color:var(--muted);font-size:14px}
+.hello b{font-size:19.5px;font-weight:900;display:block}
+.hello span{color:var(--muted);font-size:13.5px}
 .hero{position:relative;overflow:hidden;background:var(--lime);color:#0b0d10;border:0;padding:18px}
 .hero::after{content:"";position:absolute;inset:auto -40px -70px auto;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.22)}
-.hero small{font-weight:700;opacity:.65;font-size:13px}
-.hero .big{font-size:34px;font-weight:900;line-height:1.25;display:block;margin:2px 0 10px;direction:ltr;text-align:right}
-.hero .sub{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;font-weight:700}
+.hero small{font-weight:700;opacity:.65;font-size:12.5px}
+.hero .big{font-size:30px;font-weight:900;line-height:1.25;display:block;margin:2px 0 10px;direction:ltr;text-align:right}
+.hero .sub{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;font-weight:700}
 .hero .sub span{opacity:.65;font-weight:500}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
 .tile small{display:block;color:var(--muted);font-size:12.5px}
-.tile b{font-size:20px;font-weight:900}
+.tile b{font-size:17.5px;font-weight:900}
 .qa{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
 .qa button{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:12px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;transition:transform .15s var(--ease),background .2s}
 .qa button:active{transform:scale(.94);background:var(--card2)}
 .qa .ic{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;background:var(--lime-soft);color:var(--lime)}
 .qa .ic.r{background:var(--neg-soft);color:var(--neg)} .qa .ic.a{background:var(--amber-soft);color:var(--amber)}
 .countdown{display:flex;align-items:center;gap:14px}
-.ring{--p:0;width:58px;height:58px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:900;font-size:18px;
+.ring{--p:0;width:58px;height:58px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:900;font-size:16px;
   background:conic-gradient(var(--lime) calc(var(--p)*1%), var(--line) 0);position:relative}
 .ring::before{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--card)}
 .ring span{position:relative}
-.banner{display:flex;align-items:center;gap:10px;border-radius:16px;padding:12px 14px;margin-bottom:12px;font-size:14px;border:1px solid}
+.banner{display:flex;align-items:center;gap:10px;border-radius:16px;padding:12px 14px;margin-bottom:12px;font-size:13.5px;border:1px solid}
 .banner.go{background:var(--lime-soft);border-color:rgba(198,242,78,.35)}
 .banner.warn{background:var(--amber-soft);border-color:rgba(255,196,77,.35)}
 .banner .btn{margin-inline-start:auto}
 
 /* ---------- form ---------- */
-label.l{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
-input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:14px;font:inherit;background:var(--field);color:var(--ink);color-scheme:dark;transition:border-color .2s,box-shadow .2s}
+label.l{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 5px}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:14px;font:inherit;font-size:16px;background:var(--field);color:var(--ink);color-scheme:dark;transition:border-color .2s,box-shadow .2s}
 input:focus,select:focus,textarea:focus{outline:0;border-color:var(--lime);box-shadow:0 0 0 4px var(--lime-soft)}
-input.amt{direction:ltr;text-align:left;font-weight:700;font-size:18px}
+input.amt{direction:ltr;text-align:left;font-weight:700;font-size:16px}
 .calc-out{font-size:12.5px;color:var(--lime);min-height:0;margin-top:3px;direction:ltr;text-align:left}
 .row{display:flex;gap:8px;align-items:flex-end}.row>*{flex:1;min-width:0}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.chip{border:1px solid var(--line);background:var(--card2);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;transition:transform .12s,background .2s;white-space:nowrap}
+.chip{border:1px solid var(--line);background:var(--card2);border-radius:999px;padding:6px 12px;font-size:12.5px;cursor:pointer;transition:transform .12s,background .2s;white-space:nowrap}
 .chip:active{transform:scale(.93)} .chip.on{background:var(--lime);color:#0b0d10;border-color:transparent;font-weight:700}
-label.check{display:flex;gap:10px;align-items:center;font-size:14px;margin-top:12px;cursor:pointer}
+label.check{display:flex;gap:10px;align-items:center;font-size:13.5px;margin-top:12px;cursor:pointer}
 label.check input{width:20px;height:20px;accent-color:var(--lime)}
-.hint{background:var(--field);border:1px dashed var(--line2);border-radius:14px;padding:10px 12px;margin-top:10px;font-size:14px;line-height:1.9}
+.hint{background:var(--field);border:1px dashed var(--line2);border-radius:14px;padding:10px 12px;margin-top:10px;font-size:13.5px;line-height:1.9}
 .hint:empty{display:none}
 
 /* ---------- buttons ---------- */
@@ -117,8 +117,8 @@ label.check input{width:20px;height:20px;accent-color:var(--lime)}
 .btn.sec{background:var(--card2);color:var(--ink);border:1px solid var(--line)}
 .btn.red{background:var(--neg);color:#0b0d10} .btn.amb{background:var(--amber);color:#0b0d10}
 .btn.wa{background:#25d366;color:#0b0d10}
-.btn.sm{padding:7px 11px;font-size:13px;border-radius:11px}
-.btn.block{display:flex;width:100%;margin-top:12px;padding:14px;font-size:16px}
+.btn.sm{padding:7px 11px;font-size:12.5px;border-radius:11px}
+.btn.block{display:flex;width:100%;margin-top:12px;padding:14px;font-size:14px}
 .btn.ghost{background:none;color:var(--muted);border:0}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .fab{position:fixed;z-index:19;left:max(18px,calc(50% - 340px));bottom:calc(92px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:20px;border:0;background:var(--lime);color:#0b0d10;
@@ -131,15 +131,16 @@ label.check input{width:20px;height:20px;accent-color:var(--lime)}
 .list .item{display:flex;align-items:center;gap:12px;padding:11px 4px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:12px;transition:background .2s}
 .list .item:active{background:var(--card2)}
 .list .item:last-child{border-bottom:0}
-.item .grow{flex:1;min-width:0}
+.item .grow,.mi .grow,.td .grow{flex:1;min-width:0}
 .item .name{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .name.nm{display:flex;align-items:center;gap:0;min-width:0} .item .name.nm .nt{overflow:hidden;text-overflow:ellipsis;min-width:0} .item .name.nm .tag{flex:none}
 .item .end{text-align:left;font-weight:900;white-space:nowrap}
-.av{flex:none;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-weight:900;background:var(--lime-soft);color:var(--lime);font-size:15px}
+.av{flex:none;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-weight:900;background:var(--lime-soft);color:var(--lime);font-size:13px}
 .av.r{background:var(--neg-soft);color:var(--neg)}
 .bar{height:4px;border-radius:4px;background:var(--line);margin-top:6px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--lime);border-radius:4px;transform-origin:right;animation:grow .9s var(--ease) both}
 @keyframes grow{from{transform:scaleX(0)}}
-.muted{color:var(--muted);font-size:13px}
+.muted{color:var(--muted);font-size:12.5px}
 .pos{color:var(--green)} .neg{color:var(--neg)} .amber{color:var(--amber)} .limec{color:var(--lime)}
 .tag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:20px;background:var(--card2);color:var(--muted);margin-inline-start:6px;font-weight:700;vertical-align:middle}
 .tag.cash{background:var(--amber-soft);color:var(--amber)} .tag.re{background:var(--lime-soft);color:var(--lime)} .tag.auto{background:rgba(94,234,212,.12);color:#5eead4}
@@ -147,17 +148,17 @@ label.check input{width:20px;height:20px;accent-color:var(--lime)}
 .search svg{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--muted)}
 .search input{padding-right:42px}
 .empty{text-align:center;padding:26px 10px;color:var(--muted)}
-.empty .e{font-size:40px;display:block;margin-bottom:6px;animation:float 3s ease-in-out infinite}
+.empty .e{font-size:35px;display:block;margin-bottom:6px;animation:float 3s ease-in-out infinite}
 @keyframes float{50%{transform:translateY(-6px)}}
-table{width:100%;border-collapse:collapse;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
 th,td{padding:9px 4px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
 th{color:var(--muted);font-weight:700;font-size:12px}
 td.n,th.n{text-align:left;direction:ltr;white-space:nowrap}
-.sumline{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:14.5px}
+.sumline{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:14px}
 .sumline:last-child{border-bottom:0}
 .sumline b{white-space:nowrap}
-.sumline.sub{padding-inline-start:14px;font-size:13.5px}
-.big{font-size:22px;font-weight:900}
+.sumline.sub{padding-inline-start:14px;font-size:13px}
+.big{font-size:19.5px;font-weight:900}
 .m i{font-style:normal;font-size:.72em;opacity:.7;margin-inline-start:2px}
 body.priv .m{filter:blur(8px);transition:filter .3s}
 .tl{position:relative;padding-inline-start:18px}
@@ -165,17 +166,18 @@ body.priv .m{filter:blur(8px);transition:filter .3s}
 .tl .ev{position:relative;padding:6px 0}
 .todo h2 .cnt{background:var(--lime);color:#0b0d10;border-radius:20px;font-size:12px;padding:1px 9px;margin-inline-start:6px}
 .td{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line);cursor:pointer}
-.td:first-of-type{border-top:0} .td b{font-size:14.5px} .td .muted{font-size:12.5px;line-height:1.6} .td .btn{margin:0;flex:none}
+.td:first-of-type{border-top:0} .td b{font-size:14px} .td .muted{font-size:12.5px;line-height:1.6} .td .btn{margin:0;flex:none}
 .tdi{width:38px;height:38px;flex:none;border-radius:12px;display:grid;place-items:center;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
-.msgprev{background:#0b141a;border-radius:14px 14px 4px 14px;padding:12px 14px;line-height:1.8;font-size:14.5px;border:1px solid #1f2c33}
+.msgprev{background:#0b141a;border-radius:14px 14px 4px 14px;padding:12px 14px;line-height:1.8;font-size:14px;border:1px solid #1f2c33}
 .scen{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 10px;margin:0 -2px 6px;scroll-snap-type:x mandatory;scrollbar-width:none}
 .scen::-webkit-scrollbar{display:none}
 .sc{position:relative;flex:0 0 152px;scroll-snap-align:start;text-align:right;background:var(--card2);border:1.5px solid var(--line);border-radius:18px;padding:12px;color:var(--ink);font:inherit;cursor:pointer;transition:transform .2s var(--spring),border-color .2s,background .2s}
 .sc:active{transform:scale(.96)} .sc.on{border-color:var(--lime);background:linear-gradient(160deg,rgba(198,242,78,.14),var(--card2) 70%);box-shadow:0 0 0 4px var(--lime-soft)}
-.sc small{display:block;color:var(--muted);font-size:12px;font-weight:700} .sc b{font-size:28px;font-weight:900;line-height:1.3}
+.sc small{display:block;color:var(--muted);font-size:12px;font-weight:700} .sc b{font-size:24.5px;font-weight:900;line-height:1.3}
 .sc .u{font-size:11px;color:var(--muted);margin-inline-start:4px} .sc .sl{display:flex;justify-content:space-between;font-size:12px;margin-top:4px;color:var(--muted)} .sc .sl span:last-child{color:var(--ink);font-weight:700}
 .sc .ss{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5} .sc .rec{position:absolute;top:-1px;left:10px;background:var(--lime);color:#0b0d10;font-size:10.5px;font-weight:900;padding:1px 8px;border-radius:0 0 8px 8px}
 .impact{background:var(--card2);border-radius:18px;padding:14px;margin-top:12px;animation:rIn .35s}
+dialog .x:focus,dialog .x:focus-visible{outline:none}
 .rtag{display:inline-flex;vertical-align:middle;color:var(--lime);opacity:.8}
 .rcpt{position:relative;background:var(--card2);border-radius:22px;padding:18px 18px 14px;overflow:hidden;animation:rIn .5s cubic-bezier(.2,.9,.3,1.2)}
 .rcpt::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:12px;background:radial-gradient(circle at 8px 12px,var(--card) 7px,transparent 7.5px) 0 0/16px 12px repeat-x}
@@ -185,15 +187,15 @@ body.priv .m{filter:blur(8px);transition:filter .3s}
 .rcpt .ramt{background:var(--lime);color:#0b0d10;border-radius:18px;padding:14px 16px;margin:6px 0 12px}
 .rcpt .ramt.out{background:#ff6b6b;color:#1a0b0b}
 .rcpt .ramt small{display:block;font-weight:700;opacity:.65}
-.rcpt .ramt b{font-size:34px;font-weight:900;letter-spacing:-.5px}
-.rcpt .rl{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed rgba(255,255,255,.08);font-size:14px}
+.rcpt .ramt b{font-size:30px;font-weight:900;letter-spacing:-.5px}
+.rcpt .rl{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed rgba(255,255,255,.08);font-size:13.5px}
 .rcpt .rl:last-child{border:0} .rcpt .rl span{color:var(--muted)} .rcpt .rl b{white-space:nowrap}
-.rcpt .stamp{position:absolute;left:18px;top:112px;transform:rotate(-14deg);border:2px solid var(--lime);color:var(--lime);border-radius:10px;padding:2px 10px;font-weight:900;font-size:13px;opacity:.75}
+.rcpt .stamp{position:absolute;left:18px;top:112px;transform:rotate(-14deg);border:2px solid var(--lime);color:var(--lime);border-radius:10px;padding:2px 10px;font-weight:900;font-size:12.5px;opacity:.75}
 @keyframes rIn{from{opacity:0;transform:translateY(18px) scale(.96)}}
 .tl .ev::before{content:"";position:absolute;right:-17px;top:14px;width:10px;height:10px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 3px var(--card)}
 .tl .ev.r::before{background:var(--neg)} .tl .ev.a::before{background:var(--amber)}
 .seg{display:flex;background:var(--field);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px;margin-bottom:10px;position:relative}
-.seg button{flex:1;border:0;background:none;color:var(--muted);font-size:13px;padding:8px 4px;border-radius:10px;cursor:pointer;transition:background .25s,color .25s}
+.seg button{flex:1;border:0;background:none;color:var(--muted);font-size:12.5px;padding:8px 4px;border-radius:10px;cursor:pointer;transition:background .25s,color .25s}
 .seg button.on{background:var(--lime);color:#0b0d10;font-weight:700}
 
 /* ---------- deficit ---------- */
@@ -213,12 +215,12 @@ body.priv .m{filter:blur(8px);transition:filter .3s}
 .chart .x{position:absolute;bottom:-20px;font-size:10.5px;color:var(--muted);white-space:nowrap}
 .chart .v{font-size:11px;font-weight:700;margin-bottom:3px;color:var(--ink)}
 @keyframes barUp{from{transform:scaleY(0)}}
-.ctip{min-height:22px;font-size:13px;color:var(--muted);margin-top:6px;text-align:center}
+.ctip{min-height:22px;font-size:12.5px;color:var(--muted);margin-top:6px;text-align:center}
 
 /* ---------- jard ---------- */
 .sec{padding:12px}
 .sech{display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none}
-.sech .ic{width:38px;height:38px;border-radius:12px;background:var(--card2);display:grid;place-items:center;font-size:19px;flex:none}
+.sech .ic{width:38px;height:38px;border-radius:12px;background:var(--card2);display:grid;place-items:center;font-size:16.5px;flex:none}
 .sech .tt{flex:1;font-weight:700}
 .sech .tt small{display:block;color:var(--muted);font-size:12px;font-weight:500}
 .sech b{font-weight:900;color:var(--lime);white-space:nowrap}
@@ -230,23 +232,23 @@ body.priv .m{filter:blur(8px);transition:filter .3s}
 .secb>div{overflow:hidden}
 .jrow{display:flex;gap:6px;margin-top:8px;align-items:center;animation:stIn .3s var(--ease) both}
 .jrow input{flex:1;min-width:0;padding:10px}
-.jrow input.amt{flex:0 0 38%;font-size:16px}
-.jrow .ro{flex:1;padding:10px;border-radius:14px;background:var(--card2);font-size:14px}
+.jrow input.amt{flex:0 0 38%;font-size:14px}
+.jrow .ro{flex:1;padding:10px;border-radius:14px;background:var(--card2);font-size:13.5px}
 .jrow .ro.amt{flex:0 0 38%;direction:ltr;text-align:left;font-weight:700}
 .jrow .x{flex:0 0 38px;height:42px;border:0;border-radius:12px;background:var(--card2);color:var(--muted);cursor:pointer;display:grid;place-items:center}
 .jrow .sign{flex:0 0 62px;height:42px;border:0;border-radius:12px;background:var(--lime-soft);color:var(--lime);font-size:12px;font-weight:700;cursor:pointer}
 .jrow .sign.minus{background:var(--neg-soft);color:var(--neg)}
 .notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-top:10px}
 .note{background:var(--field);border:1px solid var(--line);border-radius:14px;padding:8px 6px 6px;text-align:center}
-.note b{display:block;font-weight:900;color:var(--lime);font-size:18px}
+.note b{display:block;font-weight:900;color:var(--lime);font-size:16px}
 .note input{text-align:center;padding:7px;margin:4px 0;font-weight:700;direction:ltr}
 .note small{color:var(--muted);font-size:11.5px;min-height:16px;display:block}
 .totalbar{position:sticky;bottom:calc(86px + env(safe-area-inset-bottom));z-index:5;display:flex;justify-content:space-between;align-items:center;background:var(--lime);color:#0b0d10;border-radius:16px;padding:12px 16px;margin:12px 0;box-shadow:0 10px 30px rgba(0,0,0,.4)}
-.totalbar b{font-size:24px;font-weight:900}
+.totalbar b{font-size:21px;font-weight:900}
 .ptk{display:flex;justify-content:space-between;align-items:center;border:2px solid var(--lime);border-radius:16px;padding:12px 16px;margin:12px 0;background:var(--lime-soft)}
-.ptk b{font-size:28px;font-weight:900;color:var(--lime)}
-.warnb{background:var(--amber-soft);border:1px solid rgba(255,196,77,.35);border-radius:14px;padding:10px 12px;font-size:14px;margin:8px 0;line-height:1.8}
-.okb{background:rgba(126,224,138,.08);border:1px solid rgba(126,224,138,.35);border-radius:14px;padding:10px 12px;font-size:14px;margin:8px 0}
+.ptk b{font-size:24.5px;font-weight:900;color:var(--lime)}
+.warnb{background:var(--amber-soft);border:1px solid rgba(255,196,77,.35);border-radius:14px;padding:10px 12px;font-size:13.5px;margin:8px 0;line-height:1.8}
+.okb{background:rgba(126,224,138,.08);border:1px solid rgba(126,224,138,.35);border-radius:14px;padding:10px 12px;font-size:13.5px;margin:8px 0}
 
 /* ---------- sheet ---------- */
 dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:640px;max-height:92vh;background:var(--card);color:var(--ink);border-radius:26px 26px 0 0;border-top:1px solid var(--line2);
@@ -257,7 +259,7 @@ dialog.closing{animation:sheetDown .26s ease-in forwards}
 #ask[open]{animation:pop .32s var(--spring)} #ask.closing{animation:askOut .18s ease-in forwards}
 #ask .ai{width:58px;height:58px;margin:0 auto 12px;border-radius:18px;display:grid;place-items:center;background:var(--lime-soft);color:var(--lime)}
 #ask .ai svg{width:28px;height:28px} #ask.danger .ai{background:var(--neg-soft);color:var(--neg)}
-#ask #askM{font-weight:700;font-size:16px;line-height:1.7} #ask #askM small{display:block;font-weight:500;color:var(--muted);font-size:13px;margin-top:4px}
+#ask #askM{font-weight:700;font-size:14px;line-height:1.7} #ask #askM small{display:block;font-weight:500;color:var(--muted);font-size:12.5px;margin-top:4px}
 #ask input{margin-top:12px;text-align:center} #ask .ab{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px} #ask .ab .btn{margin:0}
 #ask.danger #askOk{background:var(--neg);color:#1a0b0b} #ask.info #askNo{display:none} #ask.info .ab{grid-template-columns:1fr}
 @keyframes pop{from{opacity:0;transform:scale(.92)}} @keyframes askOut{to{opacity:0;transform:scale(.95)}}
@@ -268,7 +270,7 @@ dialog[open]::backdrop{animation:fade .3s ease}
 @keyframes fade{from{opacity:0}}
 .sh{position:sticky;top:0;z-index:2;background:var(--card);padding:10px 16px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
 .sh::before{content:"";position:absolute;top:6px;left:50%;transform:translateX(-50%);width:42px;height:5px;border-radius:5px;background:var(--line2)}
-.sh b{flex:1;font-size:17px;font-weight:900;padding-top:8px}
+.sh b{flex:1;font-size:15px;font-weight:900;padding-top:8px}
 .sh .x{width:36px;height:36px;border-radius:12px;border:0;background:var(--card2);color:var(--ink);cursor:pointer;display:grid;place-items:center;margin-top:6px}
 .sb{padding:14px 16px calc(22px + env(safe-area-inset-bottom))}
 .menu .mi{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;cursor:pointer;transition:background .2s}
@@ -289,7 +291,7 @@ dialog[open]::backdrop{animation:fade .3s ease}
 
 /* ---------- toast ---------- */
 #toast{position:fixed;z-index:200;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translate(-50%,30px);opacity:0;pointer-events:none;
-  background:var(--ink);color:#0b0d10;font-weight:700;padding:11px 16px;border-radius:14px;display:flex;gap:12px;align-items:center;transition:transform .35s var(--spring),opacity .25s;box-shadow:0 10px 30px rgba(0,0,0,.4);max-width:90vw}
+  background:var(--ink);color:#0b0d10;font-weight:700;padding:11px 16px;border-radius:14px;display:flex;gap:12px;align-items:center;transition:transform .35s var(--spring),opacity .25s;box-shadow:0 10px 30px rgba(0,0,0,.4);max-width:90vw;width:max-content}
 #toast.show{transform:translate(-50%,0);opacity:1;pointer-events:auto}
 #toast button{border:0;background:#0b0d10;color:var(--lime);border-radius:9px;padding:5px 10px;font-weight:700;cursor:pointer}
 
@@ -301,20 +303,20 @@ dialog[open]::backdrop{animation:fade .3s ease}
   background-image:radial-gradient(600px 400px at 100% 0, rgba(198,242,78,.12), transparent 60%),radial-gradient(500px 300px at 0 100%, rgba(198,242,78,.06), transparent 60%)}
 #auth.show{display:flex;animation:fade .3s}
 #auth .box{width:100%;max-width:380px;animation:stIn .6s var(--ease) both}
-#auth h2{margin:14px 0 2px;font-size:24px;font-weight:900}
+#auth h2{margin:14px 0 2px;font-size:21px;font-weight:900}
 .alogo{width:84px;height:84px;border-radius:24px;box-shadow:0 14px 40px rgba(198,242,78,.25);animation:float 3s ease-in-out infinite}
-.amsg{color:var(--neg);font-size:14px;margin-top:10px;min-height:20px;text-align:center}
+.amsg{color:var(--neg);font-size:13.5px;margin-top:10px;min-height:20px;text-align:center}
 #splash{position:fixed;inset:0;z-index:400;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .35s,visibility .35s}
 #splash img{width:96px;height:96px;border-radius:28px;animation:breathe 1.6s ease-in-out infinite}
-#splash b{font-size:24px;font-weight:900;letter-spacing:.5px}
+#splash b{font-size:21px;font-weight:900;letter-spacing:.5px}
 #splash .bar{width:120px;height:4px;border-radius:4px;background:var(--line);overflow:hidden}
 #splash .bar i{display:block;width:40%;height:100%;border-radius:4px;background:var(--lime);animation:slide 1.1s ease-in-out infinite}
 #splash.hide{opacity:0;visibility:hidden}
 @keyframes breathe{50%{transform:scale(1.06);filter:drop-shadow(0 0 22px rgba(198,242,78,.35))}}
 @keyframes slide{from{transform:translateX(160%)}to{transform:translateX(-260%)}}
-.pw{position:relative} .pw input{padding-left:48px;text-align:center;font-size:18px;letter-spacing:1px}
+.pw{position:relative} .pw input{padding-left:48px;text-align:center;font-size:16px;letter-spacing:1px}
 .pw .eyeb{position:absolute;left:6px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;border-radius:10px;background:transparent;color:var(--muted);cursor:pointer}
-.pw .eyeb::before{content:"👁";font-size:18px}
+.pw .eyeb::before{content:"👁";font-size:16px}
 .spin{width:16px;height:16px;border:2.5px solid rgba(0,0,0,.25);border-top-color:#0b0d10;border-radius:50%;display:inline-block;animation:rot .7s linear infinite}
 @keyframes rot{to{transform:rotate(360deg)}}
 /* ---------- lock ---------- */
@@ -327,7 +329,7 @@ dialog[open]::backdrop{animation:fade .3s ease}
 .dots.shake{animation:shake .4s}
 @keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
 .pad{display:grid;grid-template-columns:repeat(3,76px);gap:14px}
-.pad button{height:76px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:26px;font-weight:700;cursor:pointer;transition:transform .12s,background .2s}
+.pad button{height:76px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:23px;font-weight:700;cursor:pointer;transition:transform .12s,background .2s}
 .pad button:active{transform:scale(.9);background:var(--lime);color:#0b0d10}
 .pad button.e{background:none;border:0}
 
@@ -357,7 +359,7 @@ dialog[open]::backdrop{animation:fade .3s ease}
   <div id="authMsg" class="amsg"></div>
   <button type="button" class="btn sm ghost" style="margin-top:12px" id="aOther" onclick="toggleOtherAcc()">دخول بحساب تاني</button>
   <div class="muted" style="margin-top:8px;font-size:12px">نسيت الباسورد؟ ممكن يتغير من لوحة Supabase.</div></div></div>
-<div id="lock"><img src="icon.svg" alt=""><b style="font-size:18px">اكتب الرقم السري</b><div class="dots" id="dots"><i></i><i></i><i></i><i></i></div><div class="pad" id="pad"></div></div>
+<div id="lock"><img src="icon.svg" alt=""><b style="font-size:16px">اكتب الرقم السري</b><div class="dots" id="dots"><i></i><i></i><i></i><i></i></div><div class="pad" id="pad"></div></div>
 <script src="vendor/supabase-2.120.1.js"></script>
 <script>
 'use strict';
@@ -573,9 +575,11 @@ function computeClosing(date, total, ov){
     if(S.lossMode==='carry') carryOut = effective; else split();
   }
   if(W<=0 && pool!==0){ carryOut = r2(carryOut + pool); pool = 0; }
-  rows.forEach(r => r.profit = W>0 ? RND(pool * r.weight / W) : 0);
+  rows.forEach(r => r.profit = (W>0 ? RND(pool * r.weight / W) : 0) + 0);
   const diff = r2(pool - rows.reduce((s,r)=>s+r.profit,0));
   if(diff && rows.length){ const big = rows.reduce((a,b)=> b.weight>a.weight?b:a); big.profit = r2(big.profit+diff); }
+  // اللي سحب فلوسه كلها: الخسارة متتعداش اللي فاضل له، والباقي بيبان في العجز
+  rows.forEach(r => { if(r.profit < 0 && r.capEnd + r.profit < 0){ r.uncovered = r2(-(r.capEnd + r.profit)); r.profit = -Math.max(0, r.capEnd); } });
   const perThousand = ov.mode==='ptk' && !isLoss ? r2(ov.value) : (avgTotal>0 ? r2(pool / avgTotal * 1000) : 0);
 
   const capAfter = rows.reduce((s,r)=> s + r.capEnd + ((r.profit>0 && r.mode==='reinvest') || r.profit<0 ? r.profit : 0), 0);
@@ -664,7 +668,7 @@ function countUp(){
   document.querySelectorAll('.cu').forEach(el => {
     const v = +el.dataset.v, node = el.firstChild, t0 = performance.now(), dur = 700;
     if(!v || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const step = now => { const p = Math.min(1,(now-t0)/dur), e = 1-Math.pow(1-p,3); node.textContent = fmt(v*e); if(p<1) requestAnimationFrame(step); };
+    const step = now => { const p = Math.min(1,(now-t0)/dur), e = 1-Math.pow(1-p,3); node.textContent = fmt(p<1 ? Math.round(v*e) : v); if(p<1) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   });
 }
@@ -816,7 +820,7 @@ function viewHome(){
     <button onclick="newDebt('collect')"><span class="ic">${ic('cash')}</span>تحصيل</button></div>`;
   const pct = Math.max(0, Math.min(100, 100 - left/30*100));
   h += `<div class="grid2 st" style="--i:${i++}">
-    <div class="tile countdown"><div class="ring" style="--p:${pct}"><span>${left}</span></div><div><small>يوم على الجرد</small><b style="font-size:15px">${shortMonth(nj)}</b></div></div>
+    <div class="tile countdown"><div class="ring" style="--p:${pct}"><span>${left}</span></div><div><small>يوم على الجرد</small><b style="font-size:13px">${shortMonth(nj)}</b></div></div>
     <div class="tile" onclick="${totalDue>0?'payAllSheet()':''}" style="cursor:pointer"><small>أرباح لسه ما اتصرفتش</small><b class="${totalDue>0?'amber':''}">${M(totalDue)}</b></div></div>`;
   h += profitCard(i++);
   if(lc) h += `<div class="card st" style="--i:${i++}"><h2>⚖️ العجز <span class="muted" style="font-weight:500">حسب جرد ${shortMonth(lc.date)}</span></h2>${deficitBox(lc)}</div>`;
@@ -848,7 +852,7 @@ function allEvents(){
 }
 function evHtml(e){
   const click = e.kind==='closing' ? `showClosing('${e.id}')` : e.kind==='tx' ? (e.rc ? `showReceipt('${e.id}')` : `editTx('${e.id}')`) : e.kind==='debt' ? `editDebtTx('${e.id}')` : '';
-  return `<div class="ev ${e.k}" ${click?`onclick="${click}" style="cursor:pointer"`:''}><div style="display:flex;justify-content:space-between;gap:8px"><div><b style="font-size:14px">${e.t}</b> ${e.who?`<span class="muted">— ${esc(e.who)}</span>`:''}<div class="muted">${ago(e.date)}</div></div><b class="${e.k==='r'?'neg':''}" style="white-space:nowrap">${M(e.amount)}</b></div></div>`;
+  return `<div class="ev ${e.k}" ${click?`onclick="${click}" style="cursor:pointer"`:''}><div style="display:flex;justify-content:space-between;gap:8px"><div><b style="font-size:13.5px">${e.t}</b> ${e.who?`<span class="muted">— ${esc(e.who)}</span>`:''}<div class="muted">${ago(e.date)}</div></div><b class="${e.k==='r'?'neg':''}" style="white-space:nowrap">${M(e.amount)}</b></div></div>`;
 }
 function chart(points){
   const max = Math.max(1, ...points.map(p=>Math.abs(p.v)));
@@ -878,7 +882,7 @@ let invSort = 'no';
 function viewInvestors(){
   const tc = totalCapital() || 1;
   const list = DB.investors.slice().sort((a,b)=> invSort==='cap' ? capitalOf(b.id)-capitalOf(a.id) : invSort==='name' ? a.name.localeCompare(b.name,'ar') : a.no-b.no);
-  let h = `<div class="card hero st" style="--i:0;padding:14px 18px"><small>${list.length} مستثمر</small><span class="big" style="font-size:28px;margin:0">${CU(totalCapital())}</span></div>
+  let h = `<div class="card hero st" style="--i:0;padding:14px 18px"><small>${list.length} مستثمر</small><span class="big" style="font-size:24.5px;margin:0">${CU(totalCapital())}</span></div>
     <div class="search st" style="--i:1">${ic('search','sm')}<input id="q" placeholder="دور بالاسم أو الرقم أو التليفون" oninput="filterList('invList')"></div>
     <div class="chips st" style="--i:2;margin:0 0 10px">${[['no','بالرقم'],['cap','بالمبلغ'],['name','بالاسم']].map(([k,t])=>`<button class="chip ${invSort===k?'on':''}" onclick="invSort='${k}';render()">${t}</button>`).join('')}</div>
     <div class="card st" style="--i:3;padding:6px 10px"><div class="list" id="invList">`;
@@ -887,7 +891,7 @@ function viewInvestors(){
     const cap = capitalOf(x.id), due = dueProfit(x.id);
     h += `<div class="item st" style="--i:${Math.min(k,12)}" data-s="${esc((x.no+' '+x.name+' '+(x.phone||'')).toLowerCase())}" onclick="showInvestor('${x.id}')">
       <span class="av ${x.active===false?'r':''}">${x.no}</span>
-      <div class="grow"><div class="name">${esc(x.name)}${x.kind==='company'?'<span class="tag auto">شركة</span>':''}${x.payoutMode==='cash'?'<span class="tag cash">بيقبض</span>':'<span class="tag re">بيضيف</span>'}${x.active===false?'<span class="tag">خرج</span>':''}</div>
+      <div class="grow"><div class="name nm"><span class="nt">${esc(x.name)}</span>${x.kind==='company'?'<span class="tag auto">شركة</span>':''}${x.payoutMode==='cash'?'<span class="tag cash">بيقبض</span>':'<span class="tag re">بيضيف</span>'}${x.active===false?'<span class="tag">خرج</span>':''}</div>
         <div class="muted">${firstDeposit(x.id)?'من '+prettyDate(firstDeposit(x.id)):''}${due>0?' • مستحق '+fmt(due):''}</div>
         <div class="bar"><i style="width:${Math.max(0,cap/tc*100)}%"></i></div></div>
       <span class="end">${M(cap)}</span></div>`;
@@ -1062,9 +1066,9 @@ function showReceipt(id, fresh){
   const ph = d.x && d.x.phone;
   openDlg(fresh ? 'اتسجلت ✅' : d.title, `
     <div class="rcpt"><div class="rh"><img src="icon-192.png" alt=""><div><b>${esc(d.S.shopName||'H-Cash')}</b><div class="muted" style="font-size:12px">${d.title}</div></div>
-      <div class="rno">إيصال رقم<br><b style="font-size:16px;color:var(--ink)">${d.no}</b></div></div>
+      <div class="rno">إيصال رقم<br><b style="font-size:14px;color:var(--ink)">${d.no}</b></div></div>
       ${fresh?'<div class="stamp">اتسجل</div>':''}
-      <div style="font-weight:900;font-size:18px">${esc(d.who)}</div>
+      <div style="font-weight:900;font-size:16px">${esc(d.who)}</div>
       <div class="ramt ${d.out?'out':''}"><small>${d.amtLabel}</small><b>${fmt(d.t.amount)} ج</b></div>
       ${d.lines.map(([a,b])=>`<div class="rl"><span>${a}</span><b>${esc(b)}</b></div>`).join('')}
     </div>
@@ -1116,8 +1120,8 @@ function newTx(type, investorId, amount){
     ${needInv?`<label class="l">المستثمر</label><select id="tInv" onchange="txHint('${type}')">${opts}</select>`:''}
     ${type==='partner_paid'?`<label class="l">مين</label><div class="seg" id="tParty"><button data-v="operator">${esc(DB.settings.operatorName)}</button><button data-v="owner">${esc(DB.settings.ownerName)}</button></div>`:''}
     <label class="l">${type==='withdraw'?'المبلغ اللي هيتشال من رأس ماله':'المبلغ'}</label>${AMT('tAmt', amount||'', type==='deposit'?CHIPS:type==='withdraw'?[1000,5000,10000]:[])}
-    ${type==='withdraw'?`<div class="chips"><button type="button" class="chip on" onclick="setAmt('tAmt',capitalOf(document.getElementById('tInv').value))">كل رأس ماله</button><button type="button" class="chip" onclick="setAmt('tAmt',r2(capitalOf(document.getElementById('tInv').value)/2))">النص</button></div>`:''}
-    ${type==='profit_paid'?`<div class="chips"><button type="button" class="chip on" onclick="setAmt('tAmt',dueProfit(document.getElementById('tInv').value))">كل المستحق</button></div>`:''}
+    ${type==='withdraw'?`<div class="chips"><button type="button" class="chip" onclick="setAmt('tAmt',capitalOf(document.getElementById('tInv').value))">كل رأس ماله</button><button type="button" class="chip" onclick="setAmt('tAmt',r2(capitalOf(document.getElementById('tInv').value)/2))">النص</button></div>`:''}
+    ${type==='profit_paid'?`<div class="chips"><button type="button" class="chip" onclick="setAmt('tAmt',dueProfit(document.getElementById('tInv').value))">كل المستحق</button></div>`:''}
     ${type==='withdraw' && dpk>0?`<label class="check"><input type="checkbox" id="tDef" checked onchange="txHint('withdraw')"> اخصم نصيبه من العجز (${fmt(dpk)} ج على كل ألف)</label>`:''}
     <div id="tHint" class="hint"></div>
     <label class="l">التاريخ</label>${DATE('tDate')}
@@ -1225,15 +1229,18 @@ function payAllSheet(){
 }
 function payAll(){
   const ids = [...document.querySelectorAll('.payck:checked')].map(c=>c.value), date = document.getElementById('payDate').value||today(), added = [];
-  ids.forEach(id => { const d = dueProfit(id); if(d>0){ const t = {id:uid(), investorId:id, type:'profit_paid', amount:d, date, note:'صرف أرباح', closingId:null}; DB.txs.push(t); added.push(t.id); } });
-  save(); buzz(20); closeDlg(); render(); toast(`اتصرف لـ ${added.length} مستثمر ✅`, () => { DB.txs = DB.txs.filter(x=>!added.includes(x.id)); save(); render(); });
+  ids.forEach(id => { const d = dueProfit(id); if(d>0){ const t = {id:uid(), investorId:id, type:'profit_paid', amount:d, date, note:'صرف أرباح', closingId:null, rno:nextRno()}; DB.txs.push(t); added.push(t.id); } });
+  save(); buzz(20); render();
+  toast(`اتصرف لـ ${added.length} مستثمر ✅`, () => { DB.txs = DB.txs.filter(x=>!added.includes(x.id)); save(); render(); closeDlg(); });
+  openDlg('اتصرف ✅ ابعت الإيصالات', `<div class="muted" style="margin-bottom:8px">دوس على أي واحد عشان تشوف إيصاله وتبعته.</div><div class="list">` + added.map(tid => { const t = DB.txs.find(x=>x.id===tid), x = inv(t.investorId);
+    return `<div class="item" onclick="showReceipt('${tid}')"><span class="av">${x.no}</span><div class="grow"><div class="name">${esc(x.name)}</div><div class="muted">إيصال رقم ${t.rno}</div></div><span class="end amber">${M(t.amount)}</span>${ic('go','sm')}</div>`; }).join('') + `</div>`);
 }
 
 /* =================== الديون =================== */
 function viewDebts(){
   const list = DB.debtors.map(d=>({d, b:debtBalance(d.id)})).sort((a,b)=>b.b-a.b);
   const tot = debtsTotal(), n = list.filter(o=>o.b>0).length;
-  let h = `<div class="card hero st" style="--i:0;padding:14px 18px"><small>فلوس لينا عند الناس • ${n} شخص</small><span class="big" style="font-size:28px;margin:0">${CU(tot)}</span>
+  let h = `<div class="card hero st" style="--i:0;padding:14px 18px"><small>فلوس لينا عند الناس • ${n} شخص</small><span class="big" style="font-size:24.5px;margin:0">${CU(tot)}</span>
       <div class="sub" style="margin-top:6px"><div>بتتنقل لوحدها في الجرد</div></div></div>
     <div class="qa st" style="--i:1;grid-template-columns:1fr 1fr">
       <button onclick="newDebt('lend')"><span class="ic a">${ic('debt')}</span>دين جديد</button>
@@ -1291,7 +1298,7 @@ function showDebtor(id){
       <button onclick="${b>0?`newDebt('collect','${id}')`:`toast('مفيش عليه حاجة')`}"><span class="ic">${ic('cash')}</span>تحصيل</button>
       <button onclick="editDebtor('${id}')"><span class="ic t">${ic('edit')}</span>تعديل</button></div>
     ${d.phone?`<div class="btns" style="margin-top:0"><a class="btn sm wa" target="_blank" href="${waLink(d.phone,msg)}">${ic('send','sm')} تذكير واتساب</a><a class="btn sm sec" href="tel:${esc(d.phone)}">${ic('phone','sm')} اتصال</a></div>`:''}
-    <h3>الحركات</h3><div class="tl">` + tx.map(t=>`<div class="ev ${t.type==='lend'?'a':''}" style="cursor:pointer" onclick="if(!event.target.closest('button'))editDebtTx('${t.id}')"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><div><b style="font-size:14px">${t.type==='lend'?'دين':'تحصيل'}</b> <span class="muted">${prettyDate(t.date)}</span>${t.note?`<div class="muted">${esc(t.note)}</div>`:''}</div>
+    <h3>الحركات</h3><div class="tl">` + tx.map(t=>`<div class="ev ${t.type==='lend'?'a':''}" style="cursor:pointer" onclick="if(!event.target.closest('button'))editDebtTx('${t.id}')"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><div><b style="font-size:13.5px">${t.type==='lend'?'دين':'تحصيل'}</b> <span class="muted">${prettyDate(t.date)}</span>${t.note?`<div class="muted">${esc(t.note)}</div>`:''}</div>
       <div style="display:flex;align-items:center;gap:4px"><b class="${t.type==='lend'?'amber':'pos'}">${t.type==='lend'?'+':'−'}${M(t.amount)}</b><button class="btn sm ghost" onclick="delDebtTx('${t.id}','${id}')">${ic('trash','sm')}</button></div></div></div>`).join('') + `</div>`);
   countUp();
 }
@@ -1510,6 +1517,13 @@ function _jardPreview(){
   const ov = currentOv(), c = computeClosing(date, total, ov);
   if(c.opening){ el.innerHTML = `<h3>المعاينة</h3>` + deficitBox(c); return; }
   const real = computeClosing(date, total, {mode:'auto', excl:ov.excl});
+  const drop = lc.total > 0 ? 1 - total/lc.total : 0;
+  if(drop > 0.3){
+    const sc0 = document.getElementById('jScen'); if(sc0) sc0.innerHTML = '';
+    const ab0 = document.getElementById('jApprove'); if(ab0) ab0.innerHTML = `${ic('check','sm')} اعتماد الجرد`;
+    el.innerHTML = `<div class="warnb">⏳ <b>الجرد لسه ناقص؟</b><br>الإجمالي دلوقتي ${M(total)}، أقل من الجرد اللي فات (${M(lc.total)}) بـ ${Math.round(drop*100)}%. كمّل باقي الأرصدة، والسيناريوهات والتأثير هيظهروا لوحدهم.</div>`;
+    return;
+  }
   const sc = document.getElementById('jScen'); if(sc) sc.innerHTML = scenHtml(scenarios(date, total), lc.deficit||0);
   const ab = document.getElementById('jApprove'); if(ab) ab.innerHTML = `${ic('check','sm')} اعتمد بربح ألف ${fmt(c.perThousand)} ج ونفّذ`;
   el.innerHTML = impactHtml(c, real) + (c.profitAuto<0 && ov.mode==='auto' ? `<div class="warnb">📉 الشهر ده خسران ${M(-c.profitAuto)}. لو عايز تطلع ربح للناس مؤقتاً، اختار "ربح الألف" فوق واكتب الرقم. الفرق هيتسجل عجز، وبيقل لوحده لما الربح يرجع وتطلع ربح أقل من الحقيقي.</div>` : '')
@@ -1524,7 +1538,7 @@ function closingHtml(c, preview, real){
    <div class="sumline"><span>+ فلوس خرجت مش من الشغل</span><b>${M(c.cashOut)}</b></div>
    <div class="sumline"><span>= الربح الحقيقي حسب الجرد</span><b class="${c.profitAuto<0?'neg':'pos'}">${M(c.profitAuto)}</b></div>
    <div class="sumline"><span>${c.ovMode && c.ovMode!=='auto'?'✍️ الربح اللي اتوزع (انت كتبته)':'= الربح اللي اتوزع'}</span><b class="${c.profit<0?'neg':'pos'}">${M(c.profit)}</b></div>
-   ${Math.abs(c.profit - c.profitAuto) > 0.5?`<div class="sumline"><span>الفرق عن الحقيقي</span><b class="${c.profit>c.profitAuto?'neg':'pos'}">${c.profit>c.profitAuto?'+':'−'}${M(Math.abs(c.profit-c.profitAuto))}</b></div>`:''}
+   ${Math.abs(c.profit - c.profitAuto) > 0.5?`<div class="sumline"><span>الفرق عن الحقيقي</span><b class="${c.profit>c.profitAuto?'neg':'pos'}">${c.profit>c.profitAuto?'أكتر':'أقل'} ${M(Math.abs(c.profit-c.profitAuto))}</b></div>`:''}
    ${c.carryIn?`<div class="sumline"><span>خسارة مترحّلة من قبل</span><b class="neg">${M(c.carryIn)}</b></div>`:''}
    <div class="sumline"><span>${c.isLoss?'خسارة':'نصيب'} ${esc(S.operatorName)} (${c.opPct??S.operatorPct}%)</span><b class="${c.operatorShare<0?'neg':''}">${M(c.operatorShare)}</b></div>
    <div class="sumline"><span>${c.isLoss?'خسارة':'نصيب'} ${esc(S.ownerName)} (${c.owPct??S.ownerPct}%)</span><b class="${c.ownerShare<0?'neg':''}">${M(c.ownerShare)}</b></div>
@@ -1550,6 +1564,7 @@ async function doClosing(){
   const ov = currentOv();
   if(lc && draft.ov.mode!=='auto' && ov.mode==='auto') return toast('اكتب رقم الربح أو اختار "تلقائي"');
   const pv = lc ? computeClosing(date, total, ov) : null;
+  if(lc && lc.total > 0 && total < lc.total*0.7 && !await ask('الجرد ده أقل من اللي فات بكتير!', {danger:true, ok:'أيوه، مظبوط', icon:'info', sub:`${money(total)} بدل ${money(lc.total)}. اتأكد إنك كتبت كل البنوك والمحافظ والمكن والخزنة. لو اعتمدته هيتحسب خسارة ${money(-pv.profitAuto)}.`})) return;
   if(!await ask(lc?'اعتماد الجرد وتوزيع الربح؟':'اعتماد الجرد الافتتاحي؟', {icon:'calc', ok:'اعتمد', sub: lc ? `ربح الألف ${fmt(pv.perThousand)} ج • ممكن تلغيه بعدين لو في غلط` : `إجمالي ${money(total)}`})) return;
   autoSnapshot(true);
   const c = commitClosing(date, items, ov, draft.note, Object.assign({}, draft.safe));
@@ -1709,7 +1724,7 @@ function saveSettings(){
 }
 function openHelp(){
   const S = DB.settings;
-  openDlg('طريقة الحساب', `<div style="line-height:2;font-size:15px">
+  openDlg('طريقة الحساب', `<div style="line-height:2;font-size:13px">
     <p><b class="limec">الربح</b> = الجرد ده − الجرد اللي فات − الفلوس اللي دخلت مش من الشغل (إيداعات) + الفلوس اللي خرجت مش من الشغل (سحب، صرف أرباح، أنصبة).</p>
     <p>بعدها تتشال نسبة ${esc(S.operatorName)} (${S.operatorPct}%) ونسبة ${esc(S.ownerName)} (${S.ownerPct}%)، والباقي يتقسم على المستثمرين حسب <b>رأس المال × عدد الأيام</b>.</p>
     <p>أي إيداع بقاله <b>${S.minDays} أيام أو أقل</b> يوم الجرد ما ياخدش ربح الشهر ده، وربحه يبدأ من الجرد اللي بعده.</p>
@@ -1778,8 +1793,8 @@ function checkPin(){
 function openPinSetup(){
   const on = !!DB.settings.pin;
   openDlg('القفل بالرقم السري', `<div class="muted">البرنامج هيطلب الرقم كل ما يتفتح، أو لو سبته أكتر من دقيقة.</div>
-    <label class="l">رقم سري جديد (4 أرقام)</label><input id="p1" type="password" inputmode="numeric" maxlength="4" dir="ltr" style="letter-spacing:10px;text-align:center;font-size:22px">
-    <label class="l">اكتبه تاني</label><input id="p2" type="password" inputmode="numeric" maxlength="4" dir="ltr" style="letter-spacing:10px;text-align:center;font-size:22px">
+    <label class="l">رقم سري جديد (4 أرقام)</label><input id="p1" type="password" inputmode="numeric" maxlength="4" dir="ltr" style="letter-spacing:10px;text-align:center;font-size:19.5px">
+    <label class="l">اكتبه تاني</label><input id="p2" type="password" inputmode="numeric" maxlength="4" dir="ltr" style="letter-spacing:10px;text-align:center;font-size:19.5px">
     <button class="btn block" onclick="setPin()">${ic('lock','sm')} ${on?'غيّر الرقم':'شغّل القفل'}</button>
     ${on?`<button class="btn block sec" onclick="DB.settings.pin='';save();closeDlg();render();updHeader();toast('القفل اتشال')">شيل القفل</button>`:''}`);
 }

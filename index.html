@@ -258,6 +258,19 @@ dialog[open]::backdrop{animation:fade .3s ease}
 #toast.show{transform:translate(-50%,0);opacity:1;pointer-events:auto}
 #toast button{border:0;background:#0b0d10;color:var(--lime);border-radius:9px;padding:5px 10px;font-weight:700;cursor:pointer}
 
+.logo{position:relative;flex:none}
+.sync{position:absolute;bottom:-2px;left:-2px;width:13px;height:13px;border-radius:50%;border:2.5px solid var(--bg);background:var(--green);transition:background .3s}
+.sync.saving{background:var(--amber);animation:pulse 1s infinite} .sync.off{background:var(--neg)}
+@keyframes pulse{50%{transform:scale(.7)}}
+#auth{position:fixed;inset:0;z-index:290;background:var(--bg);display:none;align-items:center;justify-content:center;padding:20px;
+  background-image:radial-gradient(600px 400px at 100% 0, rgba(198,242,78,.12), transparent 60%),radial-gradient(500px 300px at 0 100%, rgba(198,242,78,.06), transparent 60%)}
+#auth.show{display:flex;animation:fade .3s}
+#auth .box{width:100%;max-width:380px;animation:stIn .6s var(--ease) both}
+#auth h2{margin:14px 0 2px;font-size:24px;font-weight:900}
+.alogo{width:84px;height:84px;border-radius:24px;box-shadow:0 14px 40px rgba(198,242,78,.25);animation:float 3s ease-in-out infinite}
+.amsg{color:var(--neg);font-size:14px;margin-top:10px;min-height:20px;text-align:center}
+.spin{width:16px;height:16px;border:2.5px solid rgba(0,0,0,.25);border-top-color:#0b0d10;border-radius:50%;display:inline-block;animation:rot .7s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
 /* ---------- lock ---------- */
 #lock{position:fixed;inset:0;z-index:300;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px}
 #lock.show{display:flex;animation:fade .3s}
@@ -278,7 +291,7 @@ dialog[open]::backdrop{animation:fade .3s ease}
 </head>
 <body>
 <header id="hdr">
-  <img src="icon.svg" alt="">
+  <div class="logo"><img src="icon.svg" alt=""><i id="syncDot" class="sync ok"></i></div>
   <div class="t"><h1 id="hTitle">H-Cash</h1><small id="hSub"></small></div>
   <button class="hbtn" id="privBtn" title="إخفاء المبالغ"></button>
   <button class="hbtn" id="lockBtn" title="قفل"></button>
@@ -288,7 +301,15 @@ dialog[open]::backdrop{animation:fade .3s ease}
 <nav id="nav"><span class="pill" id="pill"></span></nav>
 <dialog id="dlg"><div class="sh" id="dlgH"><b id="dlgT"></b><button class="x" onclick="closeDlg()" aria-label="قفل"></button></div><div class="sb" id="dlgB"></div></dialog>
 <div id="toast"></div>
+<div id="auth"><div class="box">
+  <img src="icon.svg" alt="" class="alogo"><h2>أهلاً بيك في H-Cash</h2><div class="muted" style="margin-bottom:14px">سجّل دخول عشان تفتح الدفتر</div>
+  <label class="l">الإيميل</label><input id="aEmail" type="email" dir="ltr" autocomplete="username" placeholder="name@gmail.com">
+  <label class="l">الباسورد</label><input id="aPass" type="password" dir="ltr" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+  <button class="btn block" id="aBtn" onclick="doLogin()">دخول</button>
+  <div id="authMsg" class="amsg"></div>
+  <div class="muted" style="margin-top:14px;font-size:12px">نسيت الباسورد؟ صاحب الحساب يغيرهولك من لوحة التحكم.</div></div></div>
 <div id="lock"><img src="icon.svg" alt=""><b style="font-size:18px">اكتب الرقم السري</b><div class="dots" id="dots"><i></i><i></i><i></i><i></i></div><div class="pad" id="pad"></div></div>
+<script src="vendor/supabase-2.120.1.js"></script>
 <script>
 'use strict';
 /* =================== الأيقونات =================== */
@@ -341,8 +362,10 @@ const DEFAULT = () => ({
   jardTemplate: { machines:[{label:'فوري',sign:1},{label:'سوبر باي',sign:1}], vodafone:[{label:'خط 1',sign:1}], instapay:[{label:'انستا باي',sign:1}] },
 });
 let DB;
-function load(){
-  try{ DB = JSON.parse(localStorage.getItem(KEY)) || DEFAULT(); }catch(e){ DB = DEFAULT(); }
+function load(src){
+  if(src && typeof src==='object') DB = JSON.parse(JSON.stringify(src));
+  else { try{ DB = JSON.parse(localStorage.getItem(KEY)) || DEFAULT(); }catch(e){ DB = DEFAULT(); } }
+  if(!DB || typeof DB!=='object' || Array.isArray(DB)) DB = DEFAULT();
   const D0 = DEFAULT();
   DB.settings = Object.assign(D0.settings, DB.settings||{});
   if(DB.settings.operatorName==='المدير') DB.settings.operatorName = 'هشام';
@@ -355,6 +378,7 @@ function load(){
 let snapTimer;
 function save(){
   localStorage.setItem(KEY, JSON.stringify(DB));
+  if(typeof cloudMark==='function') cloudMark();
   clearTimeout(snapTimer); snapTimer = setTimeout(autoSnapshot, 1500);
 }
 /* نسخ احتياطي تلقائي جوه الموبايل (آخر 15 نسخة، نسخة كل ساعة على الأكتر) */
@@ -640,7 +664,7 @@ function viewHome(){
   }
   if(DB.closings.length && isDay) h += `<div class="banner go st" style="--i:${i++}">🎯 <b>النهارده يوم الجرد!</b><button class="btn sm" onclick="go('jard')">ابدأ الجرد</button></div>`;
   const lastBk = +localStorage.getItem(KEY+'_backupAt_ms')||0;
-  if(DB.closings.length && Date.now()-lastBk > 7*864e5) h += `<div class="banner warn st" style="--i:${i++}">💾 بقالك فترة ما نزلتش نسخة احتياطية<button class="btn sm amb" onclick="shareBackup()">نسخة دلوقتي</button></div>`;
+  if(DB.closings.length && Date.now()-lastBk > 30*864e5) h += `<div class="banner warn st" style="--i:${i++}">💾 بقالك فترة ما نزلتش نسخة احتياطية<button class="btn sm amb" onclick="shareBackup()">نسخة دلوقتي</button></div>`;
   h += `<div class="card hero st" style="--i:${i++}"><small>إجمالي رأس مال المستثمرين</small><span class="big">${CU(totalCap)}</span>
     <div class="sub"><div><span>المستثمرين</span> ${act.length}</div><div><span>ربح الألف</span> ${lc&&!lc.opening?M(lc.perThousand):'—'}</div><div><span>ديون لينا</span> ${M(debtsTotal())}</div></div></div>`;
   h += `<div class="qa st" style="--i:${i++}">
@@ -1211,6 +1235,7 @@ function viewMore(){
       ${item('plus','','فلوس دخلت مش من الشغل','أي فلوس دخلت المحل مش من التحويلات',"newTx('other_in')")}
       ${item('cash','a','صرف نصيب شريك',esc(S.operatorName)+' أو '+esc(S.ownerName),"newTx('partner_paid')")}</div>
     <div class="card menu" style="padding:6px">
+      ${item('users','','الحساب', USER?esc(USER.email):'تسجيل الدخول والأعضاء','openAccount()')}
       ${item('gear','t','الإعدادات','النسب، يوم الجرد، قاعدة الأيام','openSettings()')}
       ${item('save','t','النسخ الاحتياطي', lastBk?'آخر نسخة '+ago(new Date(lastBk).toISOString().slice(0,10)):'لسه ما اتعملتش نسخة','openBackup()')}
       ${item('lock','', 'القفل بالرقم السري', S.pin?'شغال 🔒':'مقفول', 'openPinSetup()')}
@@ -1232,7 +1257,7 @@ function openSettings(){
     <div><label class="l">إيداع بقاله كام يوم أو أقل ما ياخدش ربح</label><input id="sMin" type="number" min="0" max="30" value="${S.minDays}"></div></div>
     <label class="l">لو الشهر طلع خسران</label><div class="seg" id="sLoss"><button data-v="distribute">تتخصم من رأس المال</button><button data-v="carry">تترحّل للشهر الجاي</button></div>
     <button class="btn block" onclick="saveSettings()">${ic('check','sm')} حفظ</button>
-    <button class="btn block ghost" style="color:var(--neg)" onclick="if(prompt('هيتمسح كل حاجة! اكتب: امسح')==='امسح'){autoSnapshot(true);localStorage.removeItem(KEY);clearDraft();load();closeDlg();go('home');}">${ic('trash','sm')} مسح كل البيانات</button>`);
+    <button class="btn block ghost" style="color:var(--neg)" onclick="if(prompt('هيتمسح كل حاجة! اكتب: امسح')==='امسح'){autoSnapshot(true);localStorage.removeItem(KEY);clearDraft();DB=DEFAULT();save();closeDlg();go('home');}">${ic('trash','sm')} مسح كل البيانات</button>`);
   segInit('sLoss', S.lossMode==='carry'?'carry':'distribute');
 }
 function saveSettings(){
@@ -1267,10 +1292,11 @@ async function shareBackup(){
 }
 function openBackup(){
   const s = snaps();
-  openDlg('النسخ الاحتياطي', `<div class="muted" style="line-height:1.9">البيانات متخزنة على الموبايل ده بس. ابعت نسخة لنفسك على الواتساب بعد كل جرد، ولو الموبايل اتغير افتح البرنامج على الموبايل الجديد واسترجعها.</div>
+  openDlg('النسخ الاحتياطي', `<div class="muted" style="line-height:1.9">البيانات محفوظة على السيرفر أونلاين، وأي موبايل تدخل منه بحسابك هتلاقيها. ومع ذلك يفضل تبعت نسخة لنفسك كل كام جرد للاحتياط.</div>
     <button class="btn block" onclick="shareBackup()">${ic('share','sm')} ابعت نسخة (واتساب / درايف)</button>
     <label class="btn block sec">${ic('upload','sm')} استرجاع نسخة من ملف<input type="file" accept=".json,application/json" hidden onchange="importData(this)"></label>
     <button class="btn block sec" onclick="exportCSV()">📊 تصدير إكسل</button>
+    <button class="btn block sec" onclick="serverHistory()">${ic('clock','sm')} نسخ السيرفر (كل تعديل محفوظ)</button>
     <h3>نسخ تلقائية جوه الموبايل</h3><div class="muted">البرنامج بيحفظ نسخة لوحده كل ساعة وقبل كل جرد. ينفع ترجع لأي واحدة لو حصل غلط.</div>
     <div class="list">` + (s.length ? s.map((x,k)=>`<div class="item"><span class="av">${ic('clock','sm')}</span><div class="grow"><b>${new Date(x.at).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'})}</b><div class="muted">${(()=>{try{const d=JSON.parse(x.data);return d.investors.length+' مستثمر • '+d.closings.length+' جرد'}catch(e){return ''}})()}</div></div><button class="btn sm sec" onclick="restoreSnap(${k})">رجّع</button></div>`).join('') : '<div class="empty">لسه مفيش</div>') + `</div>`);
 }
@@ -1343,6 +1369,185 @@ function quickSheet(){
     ${item('calc','','جرد',"الجرد الشهري","closeDlg();go('jard')")}</div>`);
 }
 
+
+/* =================== السيرفر (تسجيل الدخول + المزامنة) =================== */
+const SB_URL = 'https://rtpjqnqgldvrhvyhsoxq.supabase.co';
+const SB_KEY = 'sb_publishable_VtYAuQbOlGJ2RvpX0-9TgQ_k6AqLQJv';
+const META_KEY = KEY + '_cloud';
+let sb = null, BOOK = null, ROLE = 'editor', USER = null, baseVer = 0, dirty = false, editSeq = 0, pushing = false, pushT = null, chan = null;
+const meta = () => { try{ return JSON.parse(localStorage.getItem(META_KEY))||{}; }catch(e){ return {}; } };
+const setMeta = () => localStorage.setItem(META_KEY, JSON.stringify({bookId:BOOK, ver:baseVer, dirty, email:USER&&USER.email}));
+const hasData = d => d && ((d.investors||[]).length || (d.closings||[]).length || (d.debtors||[]).length);
+
+function syncState(s){
+  const el = document.getElementById('syncDot'); if(!el) return;
+  const map = {ok:['متزامن ✓','ok'], saving:['بيحفظ…','saving'], offline:['مفيش نت، هيتحفظ لما النت يرجع','off'], error:['في مشكلة في الحفظ','off']};
+  const [t,c] = map[s]||map.ok; el.className = 'sync '+c; el.title = t; el.dataset.t = t;
+}
+function cloudMark(){ // بيتنده من save()
+  if(!sb || !BOOK) return;
+  dirty = true; editSeq++; setMeta(); syncState('saving');
+  clearTimeout(pushT); pushT = setTimeout(push, 700);
+}
+async function push(){
+  if(!sb || !BOOK || !dirty) return;
+  if(pushing){ clearTimeout(pushT); pushT = setTimeout(push, 500); return; }
+  if(!navigator.onLine){ syncState('offline'); return; }
+  pushing = true; const seq = editSeq;
+  try{
+    const { data, error } = await sb.from('books').update({ data: DB }).eq('id', BOOK).eq('version', baseVer).select('version').maybeSingle();
+    if(error) throw error;
+    if(!data){ pushing = false; return conflict(); }
+    baseVer = data.version;
+    if(seq === editSeq){ dirty = false; syncState('ok'); } else { clearTimeout(pushT); pushT = setTimeout(push, 300); }
+    setMeta();
+  }catch(e){ syncState(navigator.onLine ? 'error' : 'offline'); clearTimeout(pushT); pushT = setTimeout(push, 8000); }
+  pushing = false;
+}
+async function pull(){
+  const { data, error } = await sb.from('books').select('id,data,version,name').eq('id', BOOK).single();
+  if(error) throw error; return data;
+}
+function applyRemote(r, msg){
+  load(r.data); baseVer = r.version; dirty = false; setMeta();
+  localStorage.setItem(KEY, JSON.stringify(DB)); syncState('ok');
+  const d = document.getElementById('dlg'); if(!d.open) render(); else { const keep = TAB; render(); TAB = keep; }
+  if(msg) toast(msg);
+}
+async function conflict(){
+  let r; try{ r = await pull(); }catch(e){ syncState('offline'); return; }
+  if(r.version === baseVer){ return push(); }
+  openDlg('في تعديل من جهاز تاني', `<div class="muted" style="line-height:1.9">حد عدّل الدفتر من جهاز تاني وانت كمان عدّلت هنا. تحب تمشي بأنهي نسخة؟ النسخة التانية هتفضل محفوظة في سجل السيرفر.</div>
+    <button class="btn block" onclick="resolveConflict('mine')">${ic('check','sm')} نسختي اللي على الموبايل ده</button>
+    <button class="btn block sec" onclick="resolveConflict('server')">${ic('down','sm')} النسخة اللي على السيرفر</button>`);
+  window._conflictRemote = r;
+}
+function resolveConflict(which){
+  const r = window._conflictRemote; closeDlg();
+  if(which==='server') applyRemote(r, 'اتحملت نسخة السيرفر');
+  else { baseVer = r.version; dirty = true; setMeta(); push(); toast('نسختك اتحفظت على السيرفر'); }
+}
+async function checkRemote(){
+  if(!sb || !BOOK) return;
+  if(dirty) return push();
+  try{ const { data } = await sb.from('books').select('version').eq('id', BOOK).single();
+    if(data && data.version > baseVer){ applyRemote(await pull(), 'اتحدث من جهاز تاني 🔄'); } else syncState('ok');
+  }catch(e){ syncState('offline'); }
+}
+function subscribe(){
+  if(chan) sb.removeChannel(chan);
+  chan = sb.channel('book-'+BOOK).on('postgres_changes', {event:'UPDATE', schema:'public', table:'books', filter:'id=eq.'+BOOK}, p => {
+    if(!p.new || p.new.version <= baseVer) return;
+    if(dirty) return; // الحفظ الجاي هيكتشف التعارض
+    checkRemote();
+  }).subscribe();
+}
+
+/* ---------- شاشة الدخول ---------- */
+function showAuth(msg){
+  const a = document.getElementById('auth'); a.classList.add('show');
+  const am = document.getElementById('authMsg'); am.textContent = msg||''; am.style.color = /✅/.test(msg||'') ? 'var(--green)' : '';
+  document.getElementById('aPass').value = '';
+  setTimeout(()=>document.getElementById('aEmail').focus(), 300);
+}
+async function doLogin(){
+  const email = document.getElementById('aEmail').value.trim(), password = document.getElementById('aPass').value;
+  const btn = document.getElementById('aBtn'), m = document.getElementById('authMsg');
+  if(!email || !password){ m.textContent = 'اكتب الإيميل والباسورد'; return; }
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> بيدخل…'; m.textContent = '';
+  try{
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if(error) throw error;
+    await enterBook(data.session);
+  }catch(e){
+    const t = String(e.message||e);
+    m.textContent = /Invalid login/i.test(t) ? 'الإيميل أو الباسورد غلط' : /fetch|network/i.test(t) ? 'مفيش نت، اتأكد من الاتصال' : /not confirmed/i.test(t) ? 'الحساب لسه ما اتأكدش' : 'حصلت مشكلة: '+t;
+    document.querySelector('#auth .box').animate([{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'none'}],{duration:300});
+    buzz([40,40,40]);
+  }
+  btn.disabled = false; btn.innerHTML = 'دخول';
+}
+async function enterBook(session){
+  USER = session.user; syncState('saving');
+  const m = meta();
+  let bid = null;
+  const mem = await sb.from('book_members').select('book_id,role').eq('user_id', USER.id).limit(1);
+  if(mem.error) throw mem.error;
+  if(mem.data && mem.data[0]){ bid = mem.data[0].book_id; ROLE = mem.data[0].role; }
+  else { const r = await sb.rpc('create_my_book', { book_name: DB.settings.shopName||'H-Cash' }); if(r.error) throw r.error; bid = r.data; ROLE = 'owner'; }
+  BOOK = bid;
+  const remote = await pull();
+  const localRaw = (()=>{ try{ return JSON.parse(localStorage.getItem(KEY)); }catch(e){ return null; } })();
+  if(m.bookId === bid && m.dirty && remote.version === m.ver && localRaw){ // تعديلات اتعملت من غير نت
+    load(localRaw); baseVer = remote.version; dirty = true; push();
+  } else if(m.bookId === bid && m.dirty && remote.version > m.ver && localRaw){
+    load(localRaw); baseVer = m.ver; dirty = true; conflict();
+  } else if(!hasData(remote.data) && hasData(localRaw) && m.bookId !== bid){
+    load(localRaw); baseVer = remote.version; dirty = true;
+    if(confirm('في بيانات متسجلة على الموبايل ده. ترفعها على حسابك؟')) push(); else { load(remote.data); dirty = false; }
+  } else {
+    load(remote.data); baseVer = remote.version; dirty = false;
+  }
+  localStorage.setItem(KEY, JSON.stringify(DB)); setMeta();
+  document.getElementById('auth').classList.remove('show');
+  subscribe(); updHeader(); go(TAB||'home'); if(!dirty) syncState('ok');
+  if(DB.settings.pin) lockNow();
+}
+async function startCloud(){
+  try{ sb = window.supabase.createClient(SB_URL, SB_KEY, { auth:{ persistSession:true, autoRefreshToken:true, storageKey:'hcash-auth' } }); }
+  catch(e){ sb = null; }
+  if(!sb){ showAuth('مش قادر يوصل للسيرفر'); return; }
+  const { data:{ session } } = await sb.auth.getSession();
+  if(!session) return showAuth();
+  try{ await enterBook(session); }
+  catch(e){ // مفيش نت: كمل باللي متخزن على الموبايل
+    const m = meta();
+    if(m.bookId){ USER = session.user; BOOK = m.bookId; baseVer = m.ver||0; dirty = !!m.dirty; document.getElementById('auth').classList.remove('show'); go('home'); syncState('offline'); if(DB.settings.pin) lockNow(); }
+    else showAuth('مفيش نت. أول مرة لازم يكون في نت.');
+  }
+  sb.auth.onAuthStateChange((ev) => { if(ev==='SIGNED_OUT') showAuth(); });
+}
+async function logout(){
+  if(dirty && !confirm('في تعديلات لسه ما اتحفظتش على السيرفر. تخرج برضو؟')) return;
+  try{ await sb.auth.signOut(); }catch(e){}
+  [KEY, META_KEY, KEY+'_draft', KEY+'_snaps', KEY+'_lastInv'].forEach(k=>localStorage.removeItem(k));
+  BOOK = null; USER = null; load(); clearDraft(); closeDlg(); showAuth('خرجت ✅');
+}
+window.addEventListener('online', () => { syncState('saving'); checkRemote(); });
+window.addEventListener('offline', () => syncState('offline'));
+document.addEventListener('visibilitychange', () => { if(!document.hidden) checkRemote(); });
+
+/* ---------- الحساب والأعضاء ---------- */
+async function openAccount(){
+  openDlg('الحساب', `<div class="card" style="display:flex;gap:12px;align-items:center"><span class="av">${ic('users','sm')}</span><div class="grow"><b>${esc(USER?USER.email:'')}</b><div class="muted">${ROLE==='owner'?'صاحب الدفتر':'عضو'} • <span id="accSync">${document.getElementById('syncDot').dataset.t||''}</span></div></div></div>
+    <h3>الناس اللي ليها دخول على الدفتر</h3><div class="list" id="memList"><div class="muted">بيحمّل…</div></div>
+    ${ROLE==='owner'?`<label class="l">ضيف حد بالإيميل بتاعه</label><div class="row"><input id="memEmail" type="email" dir="ltr" placeholder="name@gmail.com"><button class="btn" style="flex:0 0 auto" onclick="addMember()">${ic('plus','sm')} ضيف</button></div>
+      <div class="muted" style="margin-top:6px">لازم يكون عنده حساب الأول. الحسابات بتتعمل من لوحة Supabase.</div>`:''}
+    <button class="btn block red" onclick="logout()">تسجيل خروج</button>`);
+  try{ const { data } = await sb.rpc('book_member_list', { b: BOOK });
+    document.getElementById('memList').innerHTML = (data||[]).map(m=>`<div class="item"><span class="av">${esc((m.email||'?')[0].toUpperCase())}</span><div class="grow"><div class="name" dir="ltr" style="text-align:right">${esc(m.email)}</div><div class="muted">${m.role==='owner'?'صاحب الدفتر':'عضو'}</div></div>
+      ${ROLE==='owner'&&m.role!=='owner'?`<button class="btn sm ghost" onclick="removeMember('${m.user_id}')">${ic('trash','sm')}</button>`:''}</div>`).join('');
+  }catch(e){ document.getElementById('memList').innerHTML = '<div class="muted">محتاج نت</div>'; }
+}
+async function addMember(){
+  const email = document.getElementById('memEmail').value.trim(); if(!email) return;
+  const { data, error } = await sb.rpc('add_book_member', { b: BOOK, member_email: email });
+  if(error) return toast('حصلت مشكلة'); if(data==='not_found') return toast('مفيش حساب بالإيميل ده');
+  toast('اتضاف ✅'); openAccount();
+}
+async function removeMember(uidv){ if(!confirm('تشيل الشخص ده من الدفتر؟')) return; await sb.rpc('remove_book_member', { b: BOOK, member: uidv }); openAccount(); }
+async function serverHistory(){
+  openDlg('نسخ السيرفر', `<div class="muted">السيرفر بيحفظ نسخة قبل كل تعديل (آخر 300 تعديل). ينفع ترجع لأي واحدة.</div><div class="list" id="hisList"><div class="muted">بيحمّل…</div></div>`);
+  const { data, error } = await sb.from('book_history').select('id,version,saved_at').eq('book_id', BOOK).order('id', {ascending:false}).limit(40);
+  document.getElementById('hisList').innerHTML = error ? '<div class="muted">محتاج نت</div>' : (data||[]).length ? data.map(h=>`<div class="item"><span class="av">${ic('clock','sm')}</span><div class="grow"><b>${new Date(h.saved_at).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'})}</b><div class="muted">نسخة رقم ${h.version}</div></div><button class="btn sm sec" onclick="restoreServer(${h.id})">رجّع</button></div>`).join('') : '<div class="empty">لسه مفيش</div>';
+}
+async function restoreServer(id){
+  if(!confirm('ترجع الدفتر للنسخة دي؟ النسخة الحالية هتتحفظ في السجل.')) return;
+  const { data, error } = await sb.from('book_history').select('data').eq('id', id).single();
+  if(error) return toast('محتاج نت');
+  load(data.data); save(); closeDlg(); go('home'); toast('اترجعت ✅');
+}
+
 /* =================== تشغيل =================== */
 load(); buildNav(); buildLock();
 document.getElementById('fab').innerHTML = ic('plus'); document.getElementById('fab').onclick = () => { buzz(); quickSheet(); };
@@ -1352,7 +1557,7 @@ document.getElementById('lockBtn').onclick = () => lockNow();
 if(localStorage.getItem(KEY+'_priv')) document.body.classList.add('priv');
 window.addEventListener('scroll', () => document.getElementById('hdr').classList.toggle('scrolled', scrollY>4), {passive:true});
 updHeader(); go('home');
-if(DB.settings.pin) lockNow();
+startCloud();
 requestAnimationFrame(movePill); document.fonts && document.fonts.ready.then(movePill);
 if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
